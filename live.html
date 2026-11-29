@@ -57,6 +57,22 @@
   .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,.08); display: none; white-space: nowrap; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; font-size: 0.88rem; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .why-points { max-width: 46em; margin: 0 0 26px; padding: 0; list-style: none; counter-reset: why; }
+  .why-points li { position: relative; padding: 0 0 0 38px; margin: 0 0 14px; line-height: 1.55; counter-increment: why; }
+  .why-points li::before { content: counter(why); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--muted); font: 600 0.78rem/24px var(--mono); text-align: center; }
+  .why-points b { font-weight: 600; }
+  .why-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 0 0 26px; }
+  .why-fig h3 { margin: 0 0 4px; font-size: 1.02rem; }
+  .why-fig .note { color: var(--muted); font-size: 0.86rem; line-height: 1.5; margin: 0 0 10px; }
+  .why-pair .why-fig { display: flex; flex-direction: column; } .why-pair .why-fig .note { flex: 1; }
+  .why-sec-legend { margin: 0 0 12px; }
+  .why-fig { margin: 0 0 26px; } .why-pair .why-fig { margin: 0; }
+  .why-table { overflow-x: auto; margin: 0 0 14px; }
+  .why-table table { width: 100%; min-width: 560px; }
+  .why-table th, .why-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .why-table th:first-child, .why-table td:first-child { text-align: left; white-space: normal; }
+  .why-table thead th { font-weight: 600; } .why-table th .swatch { display: inline-block; margin-right: 6px; vertical-align: -1px; }
+  .why-table tbody th { font-weight: 400; color: var(--muted); }
   .grid-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; }
   table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
   th, td { padding: 4px 6px; text-align: center; }
@@ -195,6 +211,40 @@
     </section>
     <section class="block">
       <div class="wrap" style="padding:0"><div class="cards" id="cards"></div></div>
+    </section>
+
+    <section class="block" id="why-sec" hidden>
+      <div class="wrap" style="padding:0">
+        <p class="eyebrow">Why</p>
+        <h2 id="why-h">Why the setups differ</h2>
+        <p class="lede">Read from the same run data, updated with it. The hidden steps are the steps of our own proof, which the labs never see; depth 1 is the easiest, and each step builds on shallower ones.</p>
+        <ol class="why-points" id="why-points"></ol>
+        <div class="legend why-sec-legend" data-why-legend="map"></div>
+        <div class="why-fig">
+          <h3>How deep each setup got</h3>
+          <p class="note">Hidden steps proved at each depth of the proof. The grey line is how many steps the proof has there: where the coloured lines fall to zero is the wall every setup hit.</p>
+          <div class="chart" id="why-depth"></div>
+        </div>
+        <div class="legend why-sec-legend" data-why-legend></div>
+        <div class="why-pair">
+          <div class="why-fig"><h3>Easy steps, for the work spent</h3><p class="note">Hidden steps at depth 1 to 3.</p><div class="chart" id="why-easy"></div></div>
+          <div class="why-fig"><h3>Deeper steps, for the work spent</h3><p class="note">Hidden steps at depth 4 and beyond. Building on shared results should show here.</p><div class="chart" id="why-deep"></div></div>
+        </div>
+        <div class="legend why-sec-legend" data-why-legend></div>
+        <div class="why-pair">
+          <div class="why-fig"><h3>Turns taken, for the work spent</h3><p class="note">A steeper line means cheaper turns: more tries for the same money.</p><div class="chart" id="why-turns"></div></div>
+          <div class="why-fig"><h3>Turns lost to a duplicate</h3><p class="note">Turns that ended with nothing, because the lab kept proving what it could already cite.</p><div class="chart" id="why-lost"></div></div>
+        </div>
+        <div class="why-fig" id="why-total-fig">
+          <h3>Hidden steps, for all the money spent</h3>
+          <p class="note">The graphs above count only the labs' own work. This one adds what we paid for their library searches, which includes the thinking a lab does before it searches. A setup that searches more gets more of that for free, so this is the stricter comparison.</p>
+          <div class="legend why-sec-legend" data-why-legend></div>
+          <div class="chart" id="why-total"></div>
+        </div>
+        <h3 style="margin:0 0 8px;font-size:1.02rem">Where the turns went</h3>
+        <div class="why-table" id="why-table"></div>
+        <p class="small muted" id="why-caveat" style="max-width:52em"></p>
+      </div>
     </section>
 
     <section class="block" id="dag-sec">
@@ -374,7 +424,7 @@ function render(d) {
   $('progresslede').textContent = running ? 'Mean over the runs so far of each setup. Each run has the same money; the graph runs to what has been spent so far.'
     : "Mean over each setup's runs. Each run had the same money; each line ends where that setup stopped spending.";
   // Labs paid only for their own tries: searching the library and retrying after a duplicate were paid by us.
-  if (d.freeCoordination) $('progresslede').textContent += ` Money here is work: what labs spent on their own tries. Searching the library and retrying after a duplicate were free to them; we paid ${d.setups.map((s) => `${s.label} ${money(s.coord || 0)}`).join(', ')} a run for that.`;
+  if (d.freeCoordination) $('progresslede').textContent += ` Money here is work: what labs spent on their own tries. Searching the library was free to them (and, in runs before Nov 28, 2026, the retry after a duplicate); we paid ${d.setups.map((s) => `${s.label} ${money(s.coord || 0)}`).join(', ')} a run for that.`;
   // A short title (the name before the colon); the setups, money and date on a small line under it.
   const cut = d.title.indexOf(': ');
   $('title').textContent = cut > 0 ? d.title.slice(0, cut) : d.title;
@@ -421,6 +471,7 @@ function render(d) {
   }).join('')}</tr>`).join('');
   $('grid').innerHTML = `<table><tr><th></th>${head}</tr>${rows}</table>`;
 
+  renderWhy(d, col);
   dagView(d, col);
   $('built-sec').hidden = !d.built;
   if (d.built) $('built').innerHTML = d.setups.map((s, i) => {
@@ -595,6 +646,127 @@ function chart(d, col, key, el, what, opt = {}) {
     tip.style.left = (px + 14 + w > r.width ? px - w - 14 : px + 14) + 'px'; tip.style.top = '8px';
   });
   svg.getElementById('hit').addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); });
+}
+
+// A plain line graph: series of [x, y] points on one x-axis and one y-axis, with a crosshair and a tooltip.
+// opt: { xmax, ymax, xLabel, yLabel, xfmt, vfmt, steps (cumulative counts: flat until the next point), xticks, W, H }.
+function lines(el, series, opt) {
+  const W = opt.W || 520, H = opt.H || 250, L = 58, R = 14, T = 12, B = 42;
+  const xmax = Math.max(1e-9, opt.xmax), top = Math.max(1, ...series.flatMap((s) => s.pts.map((p) => p[1])));
+  const ystep = nice(opt.ymax || top * 1.08, 4), ymax = Math.ceil((opt.ymax || top * 1.08) / ystep) * ystep;
+  const x0 = opt.xmin || 0, x = (v) => L + (W - L - R) * (v - x0) / (xmax - x0), y = (v) => T + (H - T - B) * (1 - v / ymax);
+  const xfmt = opt.xfmt || ((v) => String(v)), vfmt = opt.vfmt || ((v) => (Number.isInteger(v) ? String(v) : v.toFixed(1)));
+  const at = (s, m) => (opt.steps ? (s.pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1] : (s.pts.find((p) => p[0] === m) || [0, null])[1]);
+  let g = '';
+  for (let v = 0; v <= ymax + 1e-9; v += ystep) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100) / 100}</text>`;
+  const ticks = opt.xticks || (() => { const st = nice(xmax - x0, 4), out = []; for (let v = x0; v <= xmax + 1e-12; v += st) out.push(v); return out; })();
+  for (const v of ticks) g += `<text x="${x(v)}" y="${H - B + 18}" text-anchor="middle">${xfmt(v)}</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">${opt.xLabel}</text>`;
+  g += `<text x="12" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(T + H - B) / 2})">${opt.yLabel}</text>`;
+  for (const s of series) {
+    if (!s.pts.length) continue;
+    const end = opt.steps ? Math.min(xmax, s.end ?? s.pts.at(-1)[0]) : null;
+    const pts = (opt.steps ? s.pts.filter(([m]) => m <= end).concat([[end, at(s, end)]]) : s.pts).map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`;
+  }
+  g += `<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  $(el).innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.yLabel)} against ${esc(opt.xLabel)}, by setup">${g}<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="hit"/></svg><div class="tip"></div>`;
+  const svg = $(el).querySelector('svg'), tip = $(el).querySelector('.tip'), cross = svg.querySelector('.cross'), hit = svg.querySelector('.hit');
+  hit.addEventListener('pointermove', (ev) => {
+    const r = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, ((ev.clientX - r.left) * W / r.width - L) / (W - L - R)));
+    const m = opt.steps ? x0 + (xmax - x0) * Math.round(f * 40) / 40 : Math.round(x0 + (xmax - x0) * f);
+    cross.setAttribute('x1', x(m)); cross.setAttribute('x2', x(m)); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>${esc(opt.tipHead ? opt.tipHead(m) : xfmt(m))}</b><br>` + series.map((s) => { const v = at(s, m); return v == null || (opt.steps && m > (s.end ?? Infinity) + 1e-12) ? '' : `<span class="swatch" style="display:inline-block;${s.dash ? `background:transparent;border:2px dashed ${s.color};box-sizing:border-box` : `background:${s.color}`}"></span> ${esc(s.name)}: ${vfmt(v)}`; }).filter(Boolean).join('<br>');
+    tip.style.display = 'block';
+    const px = ev.clientX - r.left, w = tip.offsetWidth;
+    tip.style.left = (px + 14 + w > r.width ? px - w - 14 : px + 14) + 'px'; tip.style.top = '8px';
+  });
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); });
+}
+
+// Why the setups differ: how deep each got, easy and deeper steps, how many turns the money bought, turns lost to
+// duplicates, and the same steps against all money (work and the searches we paid for). Needs the snapshot's by-round
+// lists (totalBy, turnsBy, lostBy, why) and the proof's depths; older snapshots have none and the section stays hidden.
+function renderWhy(d, col) {
+  const depthOf = new Map((d.dag || []).filter((n) => !n.posted).map((n) => [n.id, n.depth]));
+  const sets = d.setups.map((s, i) => ({ s, color: col[i], name: name(s), dash: dashed(s) ? '7 5' : '', reps: s.reps.filter((r) => r.status !== 'waiting' && r.why && r.spentBy && r.spentBy.length > 1 && r.covered) })).filter((x) => x.reps.length);
+  $('why-sec').hidden = sets.length < 2 || !depthOf.size || !sets.some((x) => x.reps.some((r) => Object.keys(r.covered).length));
+  if ($('why-sec').hidden) return;
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1), sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const last = (pts, m) => (pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1];
+  // Steps a run had reached by the end of each round, counting only steps that pass `keep` (by depth).
+  const stepsBy = (r, keep) => { const n = r.spentBy.length, add = new Array(n).fill(0); for (const [id, v] of Object.entries(r.covered)) if (keep(depthOf.get(id) || 0) && v[0] < n) add[Math.max(0, v[0])]++; let t = 0; return add.map((a) => (t += a)); };
+  // The mean over a setup's runs of a by-round count, against a by-round money list (`axis`: spentBy or totalBy).
+  const curve = (x, axis, val) => {
+    const per = x.reps.map((r) => { const ys = val(r); return r[axis].map((m, R) => [m, ys[R] ?? ys.at(-1) ?? 0]); });
+    const grid = [...new Set(per.flat().map((p) => p[0]))].sort((a, b) => a - b);
+    return { name: x.name, color: x.color, dash: x.dash, end: Math.max(...x.reps.map((r) => r[axis].at(-1) || 0)), pts: per.length === 1 ? per[0] : grid.map((m) => [m, mean(per.map((pts) => last(pts, m)))]) };
+  };
+  const all = () => true, easy = (dp) => dp <= 3, deep = (dp) => dp >= 4;
+  const moneyOpt = (axis, label, yLabel, extra = {}) => { const xmax = Math.max(...sets.flatMap((x) => x.reps.map((r) => r[axis].at(-1) || 0))) * 1.03; return { steps: true, xmax, xLabel: label, yLabel, xfmt: (v) => '$' + v.toFixed(xmax < 0.2 ? 3 : 2), tipHead: (m) => `$${m.toFixed(xmax < 0.2 ? 3 : 2)} ${axis === 'totalBy' ? 'in all' : 'of work'}`, ...extra }; };
+
+  const legendWhy = sets.map((x) => `<span>${swatch(x.s, x.color)}${esc(x.name)}</span>`).join('');
+  document.querySelectorAll('[data-why-legend]').forEach((el) => { el.innerHTML = legendWhy + (el.dataset.whyLegend === 'map' ? `<span><span class="swatch" style="background:transparent;border:2px dashed ${css('--s5')};box-sizing:border-box"></span>steps in our proof</span>` : ''); });
+
+  // Depth: steps proved at each depth (mean over runs), and how many the proof has there.
+  // The proof ends at its posted targets, one level past the deepest hidden step.
+  const topDepth = Math.max(...(d.dag || []).map((n) => n.depth));
+  const maxDepth = Math.max(...depthOf.values()), inMap = new Array(maxDepth + 1).fill(0);
+  for (const dp of depthOf.values()) inMap[dp]++;
+  const byDepth = (x) => { const out = new Array(maxDepth + 1).fill(0); for (const r of x.reps) for (const id of Object.keys(r.covered)) out[depthOf.get(id) || 0] += 1 / x.reps.length; return out; };
+  const depths = sets.map((x) => ({ x, n: byDepth(x) }));
+  const range = Array.from({ length: maxDepth }, (_, i) => i + 1);
+  lines('why-depth', [{ name: 'Steps in our proof', color: css('--s5'), dash: '4 4', pts: range.map((k) => [k, inMap[k]]) }, ...depths.map(({ x, n }) => ({ name: x.name, color: x.color, dash: x.dash, pts: range.map((k) => [k, n[k]]) }))],
+    { W: 760, H: 280, xmin: 1, xmax: maxDepth, xticks: range, xLabel: 'depth in the proof (1 is the easiest)', yLabel: 'hidden steps', tipHead: (k) => `Depth ${k}` });
+
+  lines('why-easy', sets.map((x) => curve(x, 'spentBy', (r) => stepsBy(r, easy))), moneyOpt('spentBy', 'work spent per run', 'steps at depth 1 to 3'));
+  lines('why-deep', sets.map((x) => curve(x, 'spentBy', (r) => stepsBy(r, deep))), moneyOpt('spentBy', 'work spent per run', 'steps at depth 4 and beyond'));
+  lines('why-turns', sets.map((x) => curve(x, 'spentBy', (r) => r.turnsBy)), moneyOpt('spentBy', 'work spent per run', 'turns taken'));
+  lines('why-lost', sets.map((x) => curve(x, 'spentBy', (r) => r.lostBy)), moneyOpt('spentBy', 'work spent per run', 'turns lost to a duplicate'));
+  const free = sets.some((x) => x.reps.some((r) => (r.totalBy.at(-1) || 0) > (r.spentBy.at(-1) || 0) * 1.001));
+  $('why-total-fig').hidden = !free;
+  if (free) lines('why-total', sets.map((x) => curve(x, 'totalBy', (r) => stepsBy(r, all))), moneyOpt('totalBy', 'all money spent per run: work and searches', 'hidden steps proved', { W: 760, H: 280 }));
+
+  // The same point for every setup: the most work that all of them have spent.
+  const at = Math.min(...sets.map((x) => mean(x.reps.map((r) => r.spentBy.at(-1) || 0))));
+  const stat = sets.map((x) => {
+    const w = (k) => mean(x.reps.map((r) => r.why[k]));
+    const turns = w('turns'), work = mean(x.reps.map((r) => r.spentBy.at(-1) || 0)), total = mean(x.reps.map((r) => r.totalBy.at(-1) || 0));
+    const n = depths.find((q) => q.x === x).n;
+    return { x, turns, work, total, steps: last(curve(x, 'spentBy', (r) => stepsBy(r, all)).pts, at), easy: last(curve(x, 'spentBy', (r) => stepsBy(r, easy)).pts, at), deep: last(curve(x, 'spentBy', (r) => stepsBy(r, deep)).pts, at),
+      turnsAt: last(curve(x, 'spentBy', (r) => r.turnsBy).pts, at), deepest: n.reduce((a, v, k) => (v > 0 ? k : a), 0), accepted: w('accepted'), repeats: w('repeats'), lost: w('lost'), failed: w('failed'), retries: w('retries'), searches: w('searches'), tries: w('tries') };
+  });
+  const f1 = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)), list = (fn) => stat.map((t) => `${esc(t.x.name)} ${fn(t)}`).join(', ');
+  const rank = [...stat].sort((a, b) => b.steps - a.steps), gap = rank[0].steps - rank.at(-1).steps;
+  const cheap = [...stat].sort((a, b) => a.work / a.turns - b.work / b.turns)[0], sameDepth = stat.every((t) => t.deepest === stat[0].deepest);
+  const oneRun = sets.every((x) => x.reps.length === 1), hiddenN = depthOf.size;
+  const easyLead = [...stat].sort((a, b) => b.easy - a.easy)[0], deepLead = [...stat].sort((a, b) => b.deep - a.deep)[0];
+  const points = [
+    `<b>${gap < 0.5 ? 'The setups are level' : `${esc(rank[0].x.name)} is ahead by ${f1(gap)} hidden step${gap === 1 ? '' : 's'}`} at the same work.</b> With ${money(at)} of work each: ${list((t) => f1(t.steps))}, of ${hiddenN}.${oneRun ? ' That is from one run per setup, so a gap of a few steps is not yet a result.' : ''}`,
+    sameDepth ? `<b>No setup has gone deeper than the others.</b> Each stops at depth ${stat[0].deepest} of ${topDepth}. They all hit the same wall, so what holds them back is how hard the next steps are, not how the labs are organised.`
+      : `<b>The setups stop at different depths:</b> ${list((t) => `depth ${t.deepest}`)}, of ${topDepth}.`,
+    `<b>Most easy steps: ${esc(easyLead.x.name)}. Most deeper steps: ${esc(deepLead.x.name)}.</b> Depth 1 to 3: ${list((t) => f1(t.easy))}. Depth 4 and beyond: ${list((t) => f1(t.deep))}.`,
+    `<b>${esc(cheap.x.name)} gets the most turns for the money.</b> For ${money(at)} of work: ${list((t) => `${Math.round(t.turnsAt)} turns`)}. A turn costs ${list((t) => `$${(t.work / t.turns).toFixed(4)}`)}.`,
+    stat.some((t) => t.repeats > 0) ? `<b>Where results are private, repeating another lab's work costs nothing extra; where they are shared, it costs a retry.</b> A lab that proves again what another lab keeps private is accepted at once (${stat.filter((t) => t.repeats > 0).map((t) => `${esc(t.x.name)} ${Math.round(t.repeats)} times`).join(', ')}). A lab that can see the result is told it is already there and pays to try something else (${list((t) => `${Math.round(t.retries)} retries`)}); some turns end that way with nothing (${list((t) => `${Math.round(t.lost)}`)}).` : '',
+  ].filter(Boolean);
+  $('why-points').innerHTML = points.map((p) => `<li>${p}</li>`).join('');
+
+  const rowsT = [
+    ['Turns taken', (t) => Math.round(t.turns)],
+    ['Work per turn', (t) => `$${(t.work / t.turns).toFixed(4)}`],
+    ['Ended with a result accepted', (t) => `${Math.round(100 * t.accepted / t.turns)}%`],
+    ['… of those, proved again what another lab keeps private', (t) => Math.round(t.repeats)],
+    ['Ended on a duplicate, nothing gained', (t) => `${Math.round(100 * t.lost / t.turns)}%`],
+    ['Ended on a proof Lean did not accept', (t) => `${Math.round(100 * t.failed / t.turns)}%`],
+    ['Proof tries per turn (paid by the lab)', (t) => (t.tries / t.turns).toFixed(2)],
+    ['… of those, retries after "already in the library"', (t) => (t.retries / t.turns).toFixed(2)],
+    ['Library searches per turn (paid by us)', (t) => (t.searches / t.turns).toFixed(2)],
+    ['Searches, on top of the work', (t) => (t.work ? `${Math.round(100 * (t.total - t.work) / t.work)}%` : '')],
+    [`Hidden steps at ${money(at)} of work`, (t) => f1(t.steps)],
+    ['Deepest step reached', (t) => `depth ${t.deepest}`],
+  ].filter(([label]) => free || !/Searches|searches/.test(label));
+  $('why-table').innerHTML = `<table><thead><tr><th></th>${stat.map((t) => `<th>${swatch(t.x.s, t.x.color)}${esc(t.x.name)}</th>`).join('')}</tr></thead><tbody>${rowsT.map(([label, fn]) => `<tr><th>${esc(label)}</th>${stat.map((t) => `<td>${esc(fn(t))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('why-caveat').textContent = `How to read this. Hidden steps count only steps of our one proof, proved in the same form: a lab on another route gets no credit, and most accepted lemmas are off this route. Under traditional rules a step counts when any lab holds it, even privately. Mean over each setup's runs so far (${sets.map((x) => `${x.name}: ${x.reps.length}`).join(', ')}).`;
 }
 
 // Several experiments can stream at once: index.json on the live branch lists them, one file each.
