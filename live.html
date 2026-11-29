@@ -196,7 +196,7 @@
             <div class="legend" id="legend-lem"></div>
             <div class="chart" id="chart-lem"></div>
             <h3 style="margin:22px 0 4px">Hidden steps proved for the money spent</h3>
-            <p class="lede">Steps of our known proof (hidden from the labs) that a lab lemma gives, checked by Lean. Labs may take other routes, so this counts only steps proved in the same form. Bold: mean over runs; faint: each run. Same money axis as above.</p>
+            <p class="lede">Steps of our known proof (hidden from the labs) that one lab lemma gives, checked by Lean. Labs may take other routes, so this counts only steps proved in the same form. Under traditional rules a step counts when any lab holds it, though the labs cannot see each other's. Bold: mean over runs; faint: each run. Same money axis as above.</p>
             <div class="legend" id="legend-steps"></div>
             <div class="chart" id="chart-steps"></div>
           </div>
@@ -217,17 +217,17 @@
       <div class="wrap" style="padding:0">
         <p class="eyebrow">Why</p>
         <h2 id="why-h">Why the setups differ</h2>
-        <p class="lede">Read from the same run data, updated with it. The hidden steps are the steps of our own proof, which the labs never see; depth 1 is the easiest, and each step builds on shallower ones.</p>
+        <p class="lede">Read from the same run data, updated with it. The hidden steps are the steps of our own proof, which the labs never see. A step's depth is how long the chain under it is, not how hard it is: depth 1 rests on nothing, and each step rests on shallower ones.</p>
         <ol class="why-points" id="why-points"></ol>
         <div class="legend why-sec-legend" data-why-legend="map"></div>
         <div class="why-fig">
           <h3>How deep each setup got</h3>
-          <p class="note">Hidden steps proved at each depth of the proof. The grey line is how many steps the proof has there: where the coloured lines fall to zero is the wall every setup hit.</p>
+          <p class="note">Hidden steps proved at each depth of the proof. The grey line is how many steps the proof has there. The gap under it at every depth is steps no lab proved.</p>
           <div class="chart" id="why-depth"></div>
         </div>
         <div class="legend why-sec-legend" data-why-legend></div>
         <div class="why-pair">
-          <div class="why-fig"><h3>Easy steps, for the work spent</h3><p class="note">Hidden steps at depth 1 to 3.</p><div class="chart" id="why-easy"></div></div>
+          <div class="why-fig"><h3>Shallow steps, for the work spent</h3><p class="note">Hidden steps at depth 1 to 3.</p><div class="chart" id="why-easy"></div></div>
           <div class="why-fig"><h3>Deeper steps, for the work spent</h3><p class="note">Hidden steps at depth 4 and beyond. Building on shared results should show here.</p><div class="chart" id="why-deep"></div></div>
         </div>
         <div class="legend why-sec-legend" data-why-legend></div>
@@ -241,7 +241,7 @@
           <div class="legend why-sec-legend" data-why-legend></div>
           <div class="chart" id="why-total"></div>
         </div>
-        <h3 style="margin:0 0 8px;font-size:1.02rem">Where the turns went</h3>
+        <h3 style="margin:0 0 8px;font-size:1.02rem">The numbers behind the graphs</h3>
         <div class="why-table" id="why-table"></div>
         <p class="small muted" id="why-caveat" style="max-width:52em"></p>
       </div>
@@ -459,7 +459,7 @@ function render(d) {
   const hidden = (d.dag || []).filter((n) => !n.posted).length;
   for (const s of d.setups) {
     const reps = s.reps.filter((r) => r.status !== 'waiting' && r.covered && r.spentBy && r.spentBy.length);
-    s.stepRuns = reps.map((r) => r.spentBy.map((m, R) => [m, Object.values(r.covered).filter((v) => v[0] <= R).length]));
+    s.stepRuns = reps.map((r) => { const apart = new Set(r.combined || []); return r.spentBy.map((m, R) => [m, Object.entries(r.covered).filter(([id, v]) => !apart.has(id) && v[0] <= R).length]); });
     s.stepCurve = hidden && reps.some((r) => Object.keys(r.covered).length) ? s.curve.map(([m]) => [m, s.stepRuns.reduce((a, pts) => a + ((pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1]), 0) / s.stepRuns.length]) : [];
   }
   chart(d, col, 'stepCurve', 'chart-steps', `hidden steps proved (of ${hidden})`, { ymax: hidden, runs: 'stepRuns' });
@@ -695,7 +695,9 @@ function renderWhy(d, col) {
   const mean = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1), sum = (xs) => xs.reduce((a, b) => a + b, 0);
   const last = (pts, m) => (pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1];
   // Steps a run had reached by the end of each round, counting only steps that pass `keep` (by depth).
-  const stepsBy = (r, keep) => { const n = r.spentBy.length, add = new Array(n).fill(0); for (const [id, v] of Object.entries(r.covered)) if (keep(depthOf.get(id) || 0) && v[0] < n) add[Math.max(0, v[0])]++; let t = 0; return add.map((a) => (t += a)); };
+  // Only steps one lemma gives: steps credited to several lemmas together (r.combined) are reported apart, in the table.
+  const solo = (r) => { const apart = new Set(r.combined || []); return Object.entries(r.covered).filter(([id]) => !apart.has(id)); };
+  const stepsBy = (r, keep) => { const n = r.spentBy.length, add = new Array(n).fill(0); for (const [id, v] of solo(r)) if (keep(depthOf.get(id) || 0) && v[0] < n) add[Math.max(0, v[0])]++; let t = 0; return add.map((a) => (t += a)); };
   // The mean over a setup's runs of a by-round count, against a by-round money list (`axis`: spentBy or totalBy).
   const curve = (x, axis, val) => {
     const per = x.reps.map((r) => { const ys = val(r); return r[axis].map((m, R) => [m, ys[R] ?? ys.at(-1) ?? 0]); });
@@ -713,7 +715,7 @@ function renderWhy(d, col) {
   const topDepth = Math.max(...(d.dag || []).map((n) => n.depth));
   const maxDepth = Math.max(...depthOf.values()), inMap = new Array(maxDepth + 1).fill(0);
   for (const dp of depthOf.values()) inMap[dp]++;
-  const byDepth = (x) => { const out = new Array(maxDepth + 1).fill(0); for (const r of x.reps) for (const id of Object.keys(r.covered)) out[depthOf.get(id) || 0] += 1 / x.reps.length; return out; };
+  const byDepth = (x) => { const out = new Array(maxDepth + 1).fill(0); for (const r of x.reps) for (const [id] of solo(r)) out[depthOf.get(id) || 0] += 1 / x.reps.length; return out; };
   const depths = sets.map((x) => ({ x, n: byDepth(x) }));
   const range = Array.from({ length: maxDepth }, (_, i) => i + 1);
   lines('why-depth', [{ name: 'Steps in our proof', color: css('--s5'), dash: '4 4', pts: range.map((k) => [k, inMap[k]]) }, ...depths.map(({ x, n }) => ({ name: x.name, color: x.color, dash: x.dash, pts: range.map((k) => [k, n[k]]) }))],
@@ -733,21 +735,26 @@ function renderWhy(d, col) {
     const w = (k) => mean(x.reps.map((r) => r.why[k]));
     const turns = w('turns'), work = mean(x.reps.map((r) => r.spentBy.at(-1) || 0)), total = mean(x.reps.map((r) => r.totalBy.at(-1) || 0));
     const n = depths.find((q) => q.x === x).n;
-    return { x, turns, work, total, steps: last(curve(x, 'spentBy', (r) => stepsBy(r, all)).pts, at), easy: last(curve(x, 'spentBy', (r) => stepsBy(r, easy)).pts, at), deep: last(curve(x, 'spentBy', (r) => stepsBy(r, deep)).pts, at),
+    // Steps not proved whose every parent in our proof is proved: open to the labs now, whatever their depth.
+    const openNow = mean(x.reps.map((r) => { const got = new Set(solo(r).map(([id]) => id)); return (d.dag || []).filter((q) => !q.posted && !got.has(q.id) && q.uses.every((u) => got.has(u))).length; }));
+    const combinedN = mean(x.reps.map((r) => (r.combined || []).length));
+    const labs = x.reps.filter((r) => r.labSteps).map((r) => r.labSteps), targetsN = mean(x.reps.map((r) => r.targets.length));
+    return { x, turns, work, total, openNow, combinedN, targetsN, bestLab: labs.length ? mean(labs.map((l) => Math.max(...l))) : null, meanLab: labs.length ? mean(labs.map((l) => mean(l))) : null, steps: last(curve(x, 'spentBy', (r) => stepsBy(r, all)).pts, at), easy: last(curve(x, 'spentBy', (r) => stepsBy(r, easy)).pts, at), deep: last(curve(x, 'spentBy', (r) => stepsBy(r, deep)).pts, at),
       turnsAt: last(curve(x, 'spentBy', (r) => r.turnsBy).pts, at), deepest: n.reduce((a, v, k) => (v > 0 ? k : a), 0), accepted: w('accepted'), repeats: w('repeats'), lost: w('lost'), failed: w('failed'), retries: w('retries'), searches: w('searches'), tries: w('tries') };
   });
   const f1 = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)), list = (fn) => stat.map((t) => `${esc(t.x.name)} ${fn(t)}`).join(', ');
   const rank = [...stat].sort((a, b) => b.steps - a.steps), gap = rank[0].steps - rank.at(-1).steps;
   const cheap = [...stat].sort((a, b) => a.work / a.turns - b.work / b.turns)[0], sameDepth = stat.every((t) => t.deepest === stat[0].deepest);
   const oneRun = sets.every((x) => x.reps.length === 1), hiddenN = depthOf.size;
+  const noPay = stat.every((t) => t.targetsN === 0) && sets.every((x) => x.s.lemmaPay === 0);
   const easyLead = [...stat].sort((a, b) => b.easy - a.easy)[0], deepLead = [...stat].sort((a, b) => b.deep - a.deep)[0];
   const points = [
-    `<b>${gap < 0.5 ? 'The setups are level' : `${esc(rank[0].x.name)} is ahead by ${f1(gap)} hidden step${gap === 1 ? '' : 's'}`} at the same work.</b> With ${money(at)} of work each: ${list((t) => f1(t.steps))}, of ${hiddenN}.${oneRun ? ' That is from one run per setup, so a gap of a few steps is not yet a result.' : ''}`,
-    sameDepth ? `<b>No setup has gone deeper than the others.</b> Each stops at depth ${stat[0].deepest} of ${topDepth}. They all hit the same wall, so what holds them back is how hard the next steps are, not how the labs are organised.`
-      : `<b>The setups stop at different depths:</b> ${list((t) => `depth ${t.deepest}`)}, of ${topDepth}.`,
-    `<b>Most easy steps: ${esc(easyLead.x.name)}. Most deeper steps: ${esc(deepLead.x.name)}.</b> Depth 1 to 3: ${list((t) => f1(t.easy))}. Depth 4 and beyond: ${list((t) => f1(t.deep))}.`,
+    noPay ? `<b>This run does not test the reward rule.</b> No target was proved and a lemma earns nothing by itself here, so no lab earned anything, in any setup. Setups that differ only in how rewards flow back (α) were the same to the labs: the gap between them shows how much two runs of one setup differ.` : '',
+    `<b>${gap < 0.5 ? 'The setups are level' : `${esc(rank[0].x.name)} is ahead by ${f1(gap)} hidden step${gap === 1 ? '' : 's'}`} at the same work.</b> With ${money(at)} of work each: ${list((t) => f1(t.steps))}, of ${hiddenN}.${oneRun ? ' That is from one run per setup, and two runs of one setup can differ by more than this, so the gap is not a result.' : ''}`,
+    `<b>The labs are not blocked at one hard step.</b> ${sameDepth ? `Every setup's deepest step is at depth ${stat[0].deepest} of ${topDepth}` : `The deepest steps are at ${list((t) => `depth ${t.deepest}`)}, of ${topDepth}`}, but depth is not difficulty. Steps that are open right now, with everything under them already proved, and still not done: ${list((t) => f1(t.openNow))}. The labs spend most turns on lemmas off this route.`,
+    `<b>Most shallow steps: ${esc(easyLead.x.name)}. Most deeper steps: ${esc(deepLead.x.name)}.</b> Depth 1 to 3: ${list((t) => f1(t.easy))}. Depth 4 and beyond: ${list((t) => f1(t.deep))}.`,
     `<b>${esc(cheap.x.name)} gets the most turns for the money.</b> For ${money(at)} of work: ${list((t) => `${Math.round(t.turnsAt)} turns`)}. A turn costs ${list((t) => `$${(t.work / t.turns).toFixed(4)}`)}.`,
-    stat.some((t) => t.repeats > 0) ? `<b>Where results are private, repeating another lab's work costs nothing extra; where they are shared, it costs a retry.</b> A lab that proves again what another lab keeps private is accepted at once (${stat.filter((t) => t.repeats > 0).map((t) => `${esc(t.x.name)} ${Math.round(t.repeats)} times`).join(', ')}). A lab that can see the result is told it is already there and pays to try something else (${list((t) => `${Math.round(t.retries)} retries`)}); some turns end that way with nothing (${list((t) => `${Math.round(t.lost)}`)}).` : '',
+    stat.some((t) => t.repeats > 0) ? `<b>Where results are private, repeating another lab's work costs nothing extra; where they are shared, it costs a retry.</b> A lab that proves again what another lab keeps private is accepted at once (${stat.filter((t) => t.repeats > 0).map((t) => `${esc(t.x.name)} ${Math.round(t.repeats)} times`).join(', ')}). A lab that can see the result is told it is already there and pays to try something else (${list((t) => `${Math.round(t.retries)} retries`)}); some turns end that way with nothing (${list((t) => `${Math.round(t.lost)}`)}). Every setup pays retries, since a lab also repeats its own results.` : '',
   ].filter(Boolean);
   $('why-points').innerHTML = points.map((p) => `<li>${p}</li>`).join('');
 
@@ -762,11 +769,16 @@ function renderWhy(d, col) {
     ['… of those, retries after "already in the library"', (t) => (t.retries / t.turns).toFixed(2)],
     ['Library searches per turn (paid by us)', (t) => (t.searches / t.turns).toFixed(2)],
     ['Searches, on top of the work', (t) => (t.work ? `${Math.round(100 * (t.total - t.work) / t.work)}%` : '')],
-    [`Hidden steps at ${money(at)} of work`, (t) => f1(t.steps)],
+    [`Hidden steps at ${money(at)} of work (one lemma gives the step)`, (t) => f1(t.steps)],
+    ['… held by the best single lab, where results are private', (t) => (t.bestLab == null ? 'all shared' : f1(t.bestLab))],
+    ['… held by a lab on average, where results are private', (t) => (t.meanLab == null ? 'all shared' : f1(t.meanLab))],
+    ['More steps from several lemmas together (not in the graphs)', (t) => f1(t.combinedN)],
+    ['Steps open now and not done', (t) => f1(t.openNow)],
+    ['Targets proved', (t) => f1(t.targetsN)],
     ['Deepest step reached', (t) => `depth ${t.deepest}`],
-  ].filter(([label]) => free || !/Searches|searches/.test(label));
+  ].filter(([label]) => (free || !/Searches|searches/.test(label)) && (stat.some((t) => t.bestLab != null) || !/single lab|lab on average/.test(label)));
   $('why-table').innerHTML = `<table><thead><tr><th></th>${stat.map((t) => `<th>${swatch(t.x.s, t.x.color)}${esc(t.x.name)}</th>`).join('')}</tr></thead><tbody>${rowsT.map(([label, fn]) => `<tr><th>${esc(label)}</th>${stat.map((t) => `<td>${esc(fn(t))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  $('why-caveat').textContent = `How to read this. Hidden steps count only steps of our one proof, proved in the same form: a lab on another route gets no credit, and most accepted lemmas are off this route. Under traditional rules a step counts when any lab holds it, even privately. Mean over each setup's runs so far (${sets.map((x) => `${x.name}: ${x.reps.length}`).join(', ')}).`;
+  $('why-caveat').textContent = `How to read this. Hidden steps count only steps of our one proof, proved in the same form by one lemma: a lab on another route gets no credit, and most accepted lemmas are off this route. Where results are private, the main count is the union over labs, which no lab holds; the table gives what one lab holds. Mean over each setup's runs so far (${sets.map((x) => `${x.name}: ${x.reps.length}`).join(', ')}).`;
 }
 
 // Several experiments can stream at once: index.json on the live branch lists them, one file each.
