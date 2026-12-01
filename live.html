@@ -115,6 +115,7 @@
   .exp.run .d { background: #1baf7a; box-shadow: 0 0 0 3px rgba(27,175,122,.18); }
   .exp .k { font: 0.72rem var(--mono); color: var(--muted); }
   .exp.open .k { color: var(--accent-ink); }
+  button.exp.more { cursor: pointer; color: var(--muted); }
   .prog { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 28px; align-items: end; }
   .prog aside { display: flex; flex-direction: column; min-width: 0; }
   .prog .talk { height: 420px; }
@@ -787,6 +788,9 @@ const SHARED = 'https://raw.githubusercontent.com/open-science-org/experiment/ma
 const bust = (u) => u + (u.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000);
 const getJSON = (u) => fetch(bust(u), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 let picked = new URLSearchParams(location.search).get('id');
+// The list shows the five most recent runs (running ones first); the rest sit behind "See more".
+const RECENT = 5;
+let showAll = false;
 let talk = [];
 
 function say(e, d) {
@@ -826,8 +830,12 @@ async function load() {
 
   if (!picked || !list.some((e) => e.id === picked)) picked = list[0]?.id;
   const sharedLink = `<a class="exp open${labsNow ? ' run' : ''}" href="shared.html"><span class="d"></span>Shared run: open Erdős problems<span class="k">${labsNow ? `live · ${labsNow} lab${labsNow === 1 ? '' : 's'} at work` : 'open to join'}</span></a>`;
-  $('exps').innerHTML = (labsNow ? sharedLink : '') + list.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.running ? 'live' : 'finished'} · AI labs</span></a>`).join('')
-    + (labsNow ? '' : sharedLink);
+  // An older run opened by its link stays in the list, so the one on screen is always marked.
+  const shown = showAll ? list : list.filter((e, k) => k < RECENT || e.id === picked), hidden = list.length - shown.length;
+  const more = list.length > RECENT ? `<button class="exp more" type="button" id="exps-more" aria-expanded="${showAll}">${showAll ? 'See fewer' : `See more (${hidden})`}</button>` : '';
+  $('exps').innerHTML = (labsNow ? sharedLink : '') + shown.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.running ? 'live' : 'finished'} · AI labs</span></a>`).join('')
+    + more + (labsNow ? '' : sharedLink);
+  $('exps-more')?.addEventListener('click', () => { showAll = !showAll; load(); });
   $('sharednow').hidden = !(labsNow && !list.some((e) => e.running));
   $('exps').querySelectorAll('a[data-id]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); picked = a.dataset.id; history.replaceState(null, '', '?id=' + encodeURIComponent(picked)); load(); }));
 
