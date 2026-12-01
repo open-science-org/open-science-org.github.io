@@ -798,7 +798,7 @@ function say(e, d) {
   const who = `lab ${e.lab}`;
   const to = e.cites && e.cites.length ? e.cites.map((l) => `lab ${l}`).join(', ') : e.ok ? 'library' : 'Lean';
   const what = e.kind === 'target' ? `target ${e.item}` : `lemma ${e.item}`;
-  const text = !e.ok ? `Tried ${what}. Lean did not accept it.`
+  const text = !e.ok ? `Tried ${what}. ${d.checker || 'Lean'} did not accept it.`
     : e.duplicate ? `Proved ${what} again, but another lab got there first.`
     : `Proved ${what}${e.cites && e.cites.length ? `, building on ${e.cites.map((l) => `lab ${l}`).join(' and ')}'s result` : ''}.`;
   return { t: e.t, from: who, to, text, ok: e.ok && !e.duplicate, src: `${d.title} · ${setup ? name(setup) : e.setup} · run ${e.run}` };
