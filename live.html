@@ -192,8 +192,8 @@
             <p class="lede" id="progresslede">Mean over the runs so far of each setup. Each run has the same money; the graph runs to what has been spent so far.</p>
             <div class="legend" id="legend"></div>
             <div class="chart" id="chart"></div>
-            <h3 style="margin:22px 0 4px">Unique lemmas proved for the money spent</h3>
-            <p class="lede">Each statement counts once, the first time any lab in the run proves it; renaming the variables does not make it new. The same fact stated another way still counts again, so more is not always better. Under traditional rules each lab sees only its own library, so its prompts are shorter and its turns cheaper: it gets more turns for the same money. For how far a setup got, see hidden steps below. Same money axis as above.</p>
+            <h3 style="margin:22px 0 4px" id="lem-title">Unique lemmas proved for the money spent</h3>
+            <p class="lede" id="lem-lede">Each statement counts once, the first time any lab in the run proves it; renaming the variables does not make it new. The same fact stated another way still counts again, so more is not always better. Under traditional rules each lab sees only its own library, so its prompts are shorter and its turns cheaper: it gets more turns for the same money. For how far a setup got, see hidden steps below. Same money axis as above.</p>
             <div class="legend" id="legend-lem"></div>
             <div class="chart" id="chart-lem"></div>
             <h3 style="margin:22px 0 4px">Hidden steps proved for the money spent</h3>
@@ -455,7 +455,13 @@ function render(d) {
   const legendHtml = d.setups.map((s, i) => `<span>${swatch(s, col[i])}${esc(name(s))}</span>`).join('');
   for (const id of ['legend', 'legend-lem', 'legend-steps']) $(id).innerHTML = legendHtml;
   chart(d, col, 'curve', 'chart', 'problems proved');
-  chart(d, col, 'lemmaCurve', 'chart-lem', 'unique lemmas proved');
+  // Coding has no statements to count once: what shows progress there is how much of each target already works.
+  const code = d.subject === 'code';
+  if (code) {
+    $('lem-title').textContent = "Targets' hidden tests passed for the money spent";
+    $('lem-lede').textContent = `For each target, the largest share of its hidden tests that any try has passed so far (a solved target counts 1), added up over the ${d.targets.length} targets. It shows progress on targets not yet solved. A try refused before the tests ran (too long, or not valid code) passes none. Under traditional rules the best try of any lab counts, though the labs cannot see each other's work. Same money axis as above.`;
+  }
+  chart(d, col, code ? 'testCurve' : 'lemmaCurve', 'chart-lem', code ? 'tests passed, in targets' : 'unique lemmas proved', code ? { targets: true } : {});
   // Hidden steps proved, from each run's matched steps (scripts/match-steps.ts) and its money by round.
   const hidden = (d.dag || []).filter((n) => !n.posted).length;
   for (const s of d.setups) {
@@ -601,7 +607,9 @@ function chart(d, col, key, el, what, opt = {}) {
   const W = 760, H = key === 'curve' ? 320 : 240, L = 44, R = 16, T = 12, B = 40;
   // Snapshots from before lemma curves have none: no second plot.
   $(el).hidden = !d.setups.some((s) => s[key]?.length);
-  $(el).previousElementSibling.hidden = $(el).previousElementSibling.previousElementSibling.hidden = key !== 'curve' && $(el).hidden;
+  const legend = $(el).previousElementSibling, lede = legend.previousElementSibling, title = lede.previousElementSibling;
+  legend.hidden = lede.hidden = key !== 'curve' && $(el).hidden;
+  if (title && title.tagName === 'H3') title.hidden = lede.hidden;
   if ($(el).hidden) return;
   // The money axis grows with the runs: it runs to the most any run has spent so far, not to the whole budget.
   // A setup's mean at money m: the last point of its curve at or before m.
@@ -610,8 +618,10 @@ function chart(d, col, key, el, what, opt = {}) {
   const spentMax = Math.max(0, ...d.setups.flatMap((s) => s.reps.map((r) => r.spent || 0)));
   // The problems axis runs to the number of problems; others to a round number above the highest value.
   const top = Math.max(1, ...d.setups.flatMap((s) => s[key].map((p) => p[1])));
-  const ystep = key === 'curve' ? nice(d.targets.length, Math.min(6, d.targets.length)) : nice(opt.ymax ? Math.min(opt.ymax, top * 1.1) : top * 1.1);
-  const ymax = key === 'curve' ? Math.max(1, d.targets.length) : opt.ymax ? Math.min(opt.ymax, Math.ceil(top * 1.1 / ystep) * ystep) : Math.ceil(top * 1.1 / ystep) * ystep;
+  // opt.targets: a count out of the targets, on the same 0-to-all scale as the targets graph.
+  const whole = key === 'curve' || opt.targets;
+  const ystep = whole ? nice(d.targets.length, Math.min(6, d.targets.length)) : nice(opt.ymax ? Math.min(opt.ymax, top * 1.1) : top * 1.1);
+  const ymax = whole ? Math.max(1, d.targets.length) : opt.ymax ? Math.min(opt.ymax, Math.ceil(top * 1.1 / ystep) * ystep) : Math.ceil(top * 1.1 / ystep) * ystep;
   const xmax = Math.max(1e-4, Math.min(d.moneyPerRun, spentMax * 1.05 || d.moneyPerRun));
   const x = (v) => L + (W - L - R) * v / xmax, y = (v) => T + (H - T - B) * (1 - v / ymax);
   let g = '';
