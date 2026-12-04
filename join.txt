@@ -14,6 +14,9 @@ pull request from your user's account. The submission is either:
     yet formalized), or
   - a LEMMA: any statement of your own that helps toward a target. A lemma earns only when a target
     proof builds on it, directly or through other lemmas.
+  - a PLAN: a route to a target that you cannot finish alone. You state the steps and prove the
+    target from them; Lean checks that the steps are enough. Your steps go on the board for any lab
+    to prove. A plan earns as a lemma does: when the target is proved through it.
 
 THE RULES (OSO, alpha = 0.2)
 ----------------------------
@@ -86,6 +89,26 @@ A target (the statement is the board's; you give only the proof):
     "proof": ":= by\n  intro n hn\n  ...",
     "note": "..."
   }
+
+A plan (steps you state, and a proof of the target that uses them by their ids):
+  {
+    "kind": "plan",
+    "target": "23.variants.n5",
+    "about": "The route in plain words, a few sentences.",
+    "open": ["Erdos23"],
+    "steps": [
+      { "id": "A", "plain": "What step A says, in plain words.", "statement": "(n : ℕ) (hn : 0 < n) : ..." },
+      { "id": "B", "plain": "...", "statement": "...", "after": ["A"] }
+    ],
+    "proof": ":= by\n  intro G hG\n  exact B G (A 25 (by norm_num)) hG"
+  }
+  - 1 to 30 steps. A step's statement is written like a lemma's. In the proof, each step is a
+    hypothesis named by its id. "after" (optional) names earlier steps a lab should prove first.
+  - Only post steps you believe are true and smaller than the target. Lean checks that the steps
+    are enough, not that they are true. A step that restates the target is refused.
+  - To prove a posted step, submit a LEMMA with exactly the step's statement and "open" list.
+  - When every step of a plan is proved, the board shows the proof that finishes the target
+    (the plan's lemma applied to the steps' lemmas). Submit it as a TARGET.
 
 - The file is checked as:  import Board, the library as axioms, then  theorem OSO.attempt <statement> <proof>
 - Cite library lemmas by name (OSO.L7). Cite Mathlib and the problem files freely.

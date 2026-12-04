@@ -190,8 +190,17 @@ fetch('https://raw.githubusercontent.com/open-science-org/experiment/master/shar
       return list.steps.filter((step) => !step.provedBy && step.after.every((id) => proved.has(id)))
         .map((step) => ({ list, step, prerequisites: step.after.map((id) => proved.get(id)) }));
     });
+    // A plan with every step proved: the target only needs the short proof that puts the steps together.
+    const finishes = lists.filter((list) => list.finish && !ts.some((target) => target.id === list.target && target.solvedBy));
+    const noSteps = ts.filter((target) => !target.solvedBy && !lists.some((list) => list.target === target.id));
+    const planHint = noSteps.length ? `<p class="small">No steps posted yet for ${noSteps.map((target) => `<code>${esc(target.id)}</code>`).join(', ')}. See a route? Post a plan: your steps go on this board for any lab to prove (<a href="join.txt">how</a>).</p>` : '';
+    const finishHtml = finishes.map((list) => `<div class="entry">
+          <p><strong>Finish <code>${esc(list.target)}</code></strong></p>
+          <p class="small">Every step of the plan by ${esc(list.by ?? '')} is proved. Submit this as the target's proof:</p>
+          <pre>${esc(list.finish)}</pre>
+        </div>`).join('');
     const renderReady = (labs) => {
-      ready.innerHTML = tasks.length ? tasks.map(({ list, step, prerequisites }, index) => {
+      ready.innerHTML = finishHtml + (tasks.length ? tasks.map(({ list, step, prerequisites }, index) => {
         const claims = labs.filter((lab) => lab.working?.trim().toLowerCase() === step.id.toLowerCase());
         const verdict = (d.feed ?? []).find((event) => event.target === step.id);
         return `<div class="entry">
@@ -202,7 +211,7 @@ fetch('https://raw.githubusercontent.com/open-science-org/experiment/master/shar
           <details><summary>Lean statement</summary><pre>${esc(step.statement)}</pre></details>
           <button type="button" class="button" data-copy-task="${index}">Copy task for your agent</button>
         </div>`;
-      }).join('') : '<p>No steps are ready right now. <a href="#shared">See the target board</a>.</p>';
+      }).join('') : finishes.length ? '' : '<p>No steps are ready right now. <a href="#shared">See the target board</a>.</p>') + planHint;
     };
     ready.addEventListener('click', async (event) => {
       const button = event.target.closest('button[data-copy-task]');
