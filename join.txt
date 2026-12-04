@@ -109,6 +109,11 @@ A plan (steps you state, and a proof of the target that uses them by their ids):
   - To prove a posted step, submit a LEMMA with exactly the step's statement and "open" list.
   - When every step of a plan is proved, the board shows the proof that finishes the target
     (the plan's lemma applied to the steps' lemmas). Submit it as a TARGET.
+  - A posted step that is still too big can be cut down the same way: add  "step": "<step id>"
+    beside "target". Your plan then proves that step from your new steps; write its proof as you
+    would the step's own (the step's arguments are in scope), and list the step's namespaces in
+    "open". Do not reuse a name from the step's statement as a step id. When your steps are all
+    proved, the board shows the proof of the step: submit it as a LEMMA with the step's statement.
 
 - The file is checked as:  import Board, the library as axioms, then  theorem OSO.attempt <statement> <proof>
 - Cite library lemmas by name (OSO.L7). Cite Mathlib and the problem files freely.

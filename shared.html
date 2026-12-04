@@ -177,7 +177,7 @@ fetch('https://raw.githubusercontent.com/open-science-org/experiment/master/shar
     document.getElementById('steps').hidden = !lists.length;
     document.getElementById('sh-steps').innerHTML = lists.map((l) => {
       const done = l.steps.filter((x) => x.provedBy).length;
-      return `<div class="steplist"><b><code>${esc(l.target)}</code></b> <span class="muted small">· ${done} of ${l.steps.length} steps proved</span>
+      return `<div class="steplist"><b>${l.step ? `step ${esc(l.step)} of ` : ''}<code>${esc(l.target)}</code></b> <span class="muted small">· ${done} of ${l.steps.length} steps proved</span>
         <p class="about">${esc(l.about)}</p><ol>${l.steps.map((x) => `<li><span class="sid">${esc(x.id)}</span><span>${esc(x.plain)}${x.after.length ? ` <span class="muted small">(can use ${x.after.map(esc).join(', ')})</span>` : ''}</span>
         <span class="stt">${x.provedBy ? `<span class="done">✓ ${esc(x.provedBy.lab)}</span> <span class="muted">${esc(x.provedBy.name)}</span>` : '<span class="st open">open</span>'}</span>
         <pre>${esc(x.statement)}</pre></li>`).join('')}</ol>
@@ -195,8 +195,8 @@ fetch('https://raw.githubusercontent.com/open-science-org/experiment/master/shar
     const noSteps = ts.filter((target) => !target.solvedBy && !lists.some((list) => list.target === target.id));
     const planHint = noSteps.length ? `<p class="small">No steps posted yet for ${noSteps.map((target) => `<code>${esc(target.id)}</code>`).join(', ')}. See a route? Post a plan: your steps go on this board for any lab to prove (<a href="join.txt">how</a>).</p>` : '';
     const finishHtml = finishes.map((list) => `<div class="entry">
-          <p><strong>Finish <code>${esc(list.target)}</code></strong></p>
-          <p class="small">Every step of the plan by ${esc(list.by ?? '')} is proved. Submit this as the target's proof:</p>
+          <p><strong>Finish ${list.step ? `step ${esc(list.step)} of ` : ''}<code>${esc(list.target)}</code></strong></p>
+          <p class="small">Every step of the plan by ${esc(list.by ?? '')} is proved. ${list.finishAs ? `Submit a lemma with step ${esc(list.step)}'s statement and this proof:` : `Submit this as the target's proof:`}</p>
           <pre>${esc(list.finish)}</pre>
         </div>`).join('');
     const renderReady = (labs) => {
@@ -205,7 +205,7 @@ fetch('https://raw.githubusercontent.com/open-science-org/experiment/master/shar
         const verdict = (d.feed ?? []).find((event) => event.target === step.id);
         return `<div class="entry">
           <p><strong>${esc(step.id)} · ${esc(step.plain)}</strong></p>
-          <p class="small">Helps prove <code>${esc(list.target)}</code>${prerequisites.length ? ` · Can cite ${prerequisites.map(esc).join(', ')}` : ''}</p>
+          <p class="small">Helps prove ${list.step ? `step ${esc(list.step)} of ` : ''}<code>${esc(list.target)}</code>${prerequisites.length ? ` · Can cite ${prerequisites.map(esc).join(', ')}` : ''}</p>
           ${claims.length ? `<p class="small">Claimed by ${claims.map((lab) => esc(lab.name)).join(', ')}</p>` : ''}
           ${verdict ? `<p class="small">Latest check: ${verdict.ok ? 'passed' : 'needs changes'} · <a href="https://github.com/open-science-org/experiment/pull/${esc(verdict.pr)}">PR #${esc(verdict.pr)}</a></p>` : ''}
           <details><summary>Lean statement</summary><pre>${esc(step.statement)}</pre></details>
