@@ -467,9 +467,9 @@ function render(d) {
   for (const s of d.setups) {
     const reps = s.reps.filter((r) => r.status !== 'waiting' && r.covered && r.spentBy && r.spentBy.length);
     s.stepRuns = reps.map((r) => { const apart = new Set(r.combined || []); return r.spentBy.map((m, R) => [m, Object.entries(r.covered).filter(([id, v]) => !apart.has(id) && v[0] <= R).length]); });
-    // The mean at money m is over the runs that have got that far (spent m, or ended early with every target proved): a run that has only just
+    // The mean at money m is over the runs that have got that far (spent m, or finished): a run that has only just
     // begun, or that a usage limit stopped, must not count, at its first few steps, for money it has not yet spent.
-    const meanAt = (m) => { const all = s.stepRuns.map((pts, k) => ({ pts, r: reps[k] })), got = all.filter(({ r }) => (r.spent || 0) >= m * (1 - 1e-9) || (r.targets || []).length >= d.targets.length), use = got.length ? got : all; return use.reduce((a, { pts }) => a + ((pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1]), 0) / use.length; };
+    const meanAt = (m) => { const all = s.stepRuns.map((pts, k) => ({ pts, r: reps[k] })), got = all.filter(({ r }) => (r.spent || 0) >= m * (1 - 1e-9) || (r.status === 'done' && !r.cut)), use = got.length ? got : all; return use.reduce((a, { pts }) => a + ((pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1]), 0) / use.length; };
     s.stepCurve = hidden && reps.some((r) => Object.keys(r.covered).length) ? s.curve.map(([m]) => [m, meanAt(m)]) : [];
   }
   chart(d, col, 'stepCurve', 'chart-steps', `hidden steps proved (of ${hidden})`, { ymax: hidden, runs: 'stepRuns' });
