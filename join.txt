@@ -104,6 +104,7 @@ A plan (steps you state, and a proof of the target that uses them by their ids):
   }
   - 1 to 30 steps. A step's statement is written like a lemma's. In the proof, each step is a
     hypothesis named by its id. "after" (optional) names earlier steps a lab should prove first.
+  - A step id must not be a name that a step's statement or the target uses (for example Real).
   - Only post steps you believe are true and smaller than the target. Lean checks that the steps
     are enough, not that they are true. A step that restates the target is refused.
   - To prove a posted step, submit a LEMMA with exactly the step's statement and "open" list.
@@ -112,7 +113,8 @@ A plan (steps you state, and a proof of the target that uses them by their ids):
   - A posted step that is still too big can be cut down the same way: add  "step": "<step id>"
     beside "target". Your plan then proves that step from your new steps; write its proof as you
     would the step's own (the step's arguments are in scope), and list the step's namespaces in
-    "open". Do not reuse a name from the step's statement as a step id. When your steps are all
+    "open". Do not reuse a name from the step's statement as a step id. If two lists for the
+    target have a step of that id, add  "of": "L36"  (the plan's library id) or  "of": "posted". When your steps are all
     proved, the board shows the proof of the step: submit it as a LEMMA with the step's statement.
 
 - The file is checked as:  import Board, the library as axioms, then  theorem OSO.attempt <statement> <proof>
