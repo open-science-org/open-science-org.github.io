@@ -197,7 +197,7 @@
             <div class="legend" id="legend-lem"></div>
             <div class="chart" id="chart-lem"></div>
             <h3 style="margin:22px 0 4px">Hidden steps proved for the money spent</h3>
-            <p class="lede">Steps of our known proof (hidden from the labs) that one lab lemma gives, checked by Lean. Labs may take other routes, so this counts only steps proved in the same form. Under traditional rules a step counts when any lab holds it, though the labs cannot see each other's. Bold: mean over runs; faint: each run. Same money axis as above.</p>
+            <p class="lede">Steps of our known proof (hidden from the labs) that one lab lemma gives, checked by Lean. Labs may take other routes, so this counts only steps proved in the same form. Under traditional rules a step counts when any lab holds it, though the labs cannot see each other's. Bold: mean over the runs that have got that far; faint: each run. Same money axis as above.</p>
             <div class="legend" id="legend-steps"></div>
             <div class="chart" id="chart-steps"></div>
           </div>
@@ -467,7 +467,10 @@ function render(d) {
   for (const s of d.setups) {
     const reps = s.reps.filter((r) => r.status !== 'waiting' && r.covered && r.spentBy && r.spentBy.length);
     s.stepRuns = reps.map((r) => { const apart = new Set(r.combined || []); return r.spentBy.map((m, R) => [m, Object.entries(r.covered).filter(([id, v]) => !apart.has(id) && v[0] <= R).length]); });
-    s.stepCurve = hidden && reps.some((r) => Object.keys(r.covered).length) ? s.curve.map(([m]) => [m, s.stepRuns.reduce((a, pts) => a + ((pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1]), 0) / s.stepRuns.length]) : [];
+    // The mean at money m is over the runs that have got that far (spent m, or ended early with every target proved): a run that has only just
+    // begun, or that a usage limit stopped, must not count, at its first few steps, for money it has not yet spent.
+    const meanAt = (m) => { const all = s.stepRuns.map((pts, k) => ({ pts, r: reps[k] })), got = all.filter(({ r }) => (r.spent || 0) >= m * (1 - 1e-9) || (r.targets || []).length >= d.targets.length), use = got.length ? got : all; return use.reduce((a, { pts }) => a + ((pts.filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1]), 0) / use.length; };
+    s.stepCurve = hidden && reps.some((r) => Object.keys(r.covered).length) ? s.curve.map(([m]) => [m, meanAt(m)]) : [];
   }
   chart(d, col, 'stepCurve', 'chart-steps', `hidden steps proved (of ${hidden})`, { ymax: hidden, runs: 'stepRuns' });
 
@@ -617,7 +620,8 @@ function chart(d, col, key, el, what, opt = {}) {
   const valAt = (s, m) => (s[key].filter((p) => p[0] <= m + 1e-12).at(-1) || [0, 0])[1];
   const spentMax = Math.max(0, ...d.setups.flatMap((s) => s.reps.map((r) => r.spent || 0)));
   // The problems axis runs to the number of problems; others to a round number above the highest value.
-  const top = Math.max(1, ...d.setups.flatMap((s) => s[key].map((p) => p[1])));
+  // (The faint lines of single runs count too: a run above the mean must stay inside the graph.)
+  const top = Math.max(1, ...d.setups.flatMap((s) => s[key].map((p) => p[1])), ...(opt.runs ? d.setups.flatMap((s) => (s[key].length ? s[opt.runs] || [] : []).flatMap((pts) => pts.map((p) => p[1]))) : []));
   // opt.targets: a count out of the targets, on the same 0-to-all scale as the targets graph.
   const whole = key === 'curve' || opt.targets;
   const ystep = whole ? nice(d.targets.length, Math.min(6, d.targets.length)) : nice(opt.ymax ? Math.min(opt.ymax, top * 1.1) : top * 1.1);
