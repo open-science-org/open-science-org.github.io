@@ -26,6 +26,9 @@
   @keyframes pulse { 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) { .pill.on .dot { animation: none; } }
   #updated { margin-top: 18px; }
+  #livenote { margin-top: 4px; }
+  #livenote.warn { color: var(--text); }
+  #livenote.warn::before { content: "⚠ "; }
   .turnflow svg.tf { display: block; width: 100%; max-width: 560px; height: auto; }
   .tf rect { fill: var(--panel); stroke: var(--rule); stroke-width: 1.2; }
   .tf .key rect { stroke: var(--text); }
@@ -159,6 +162,7 @@
     <div class="answer" id="answer" hidden></div>
     <p class="body">Each team works under different rules: when results go public, and how much of a result's credit flows back to the results it used (α). Everything here is what the checker decided, nothing an AI said about itself.</p>
     <p class="facts" id="updated"></p>
+    <p class="facts" id="livenote" hidden></p>
     <nav class="exps" id="exps" aria-label="Experiments"></nav>
     <p class="sharednow" id="sharednow" hidden><span class="d"></span>Live now: labs are at work on open Erdős problems. <a href="shared.html">Watch the shared run →</a> The graph below is the latest finished Lean experiment.</p>
   </div>
@@ -417,8 +421,17 @@ const LAB = new Proxy([], { get: (_, k) => (k === 'length' ? 4 : (isDark() ? LAB
 function render(d) {
   const running = d.setups.some((s) => s.runs.running > 0 || s.runs.done < s.runs.total);
   $('data').hidden = false; $('idle').hidden = true;
-  $('pill').classList.toggle('on', running);
-  $('state').textContent = running ? 'Live' : 'Finished';
+  // Paused by a usage limit, or no news for 10 minutes while it should be running: say so, so a stopped stream never looks live.
+  const until = d.paused && d.paused.until ? new Date(d.paused.until) : null;
+  const quiet = Date.now() - d.updatedAt > 10 * 60000 && (!d.paused || (until && Date.now() - until > 10 * 60000));
+  const stale = running && quiet;
+  $('pill').classList.toggle('on', running && !d.paused && !stale);
+  $('state').textContent = d.paused ? 'Paused' : running ? 'Live' : 'Finished';
+  const when = (t) => t.toLocaleString([], new Date().toDateString() === t.toDateString() ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  $('livenote').hidden = !(d.paused || stale);
+  $('livenote').classList.toggle('warn', !!stale);
+  $('livenote').textContent = [d.paused ? `Paused until ${until ? when(until) : 'the usage limit resets'}: the labs hit their usage limit, and the runs go on after it resets.` : '',
+    stale ? `No update for ${ago(d.updatedAt).replace(' ago', '')}: the stream may have stopped.` : ''].filter(Boolean).join(' ');
   // A finished experiment's write-up, once it is written; the HTML comes from our own results doc.
   $('results-sec').hidden = running || !d.results;
   if (!running && d.results) { $('results-h').textContent = d.results.heading; $('results-body').innerHTML = d.results.html.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>'); }
@@ -847,7 +860,7 @@ async function load() {
   // An older run opened by its link stays in the list, so the one on screen is always marked.
   const shown = showAll ? list : list.filter((e, k) => k < RECENT || e.id === picked), hidden = list.length - shown.length;
   const more = list.length > RECENT ? `<button class="exp more" type="button" id="exps-more" aria-expanded="${showAll}">${showAll ? 'See fewer' : `See more (${hidden})`}</button>` : '';
-  $('exps').innerHTML = (labsNow ? sharedLink : '') + shown.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.running ? 'live' : 'finished'} · AI labs</span></a>`).join('')
+  $('exps').innerHTML = (labsNow ? sharedLink : '') + shown.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.paused ? 'paused' : e.running ? 'live' : 'finished'} · AI labs</span></a>`).join('')
     + more + (labsNow ? '' : sharedLink);
   $('exps-more')?.addEventListener('click', () => { showAll = !showAll; load(); });
   $('sharednow').hidden = !(labsNow && !list.some((e) => e.running));
