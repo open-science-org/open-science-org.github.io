@@ -39,6 +39,19 @@
   .tf text.sm { font-size: 11.5px; }
   .tf .ar { fill: none; stroke: var(--muted); stroke-width: 1.4; }
   .tf .ah { fill: var(--muted); }
+  svg.labfig { display: block; width: 100%; max-width: 420px; height: auto; margin: 6px 0 14px; overflow: visible; }
+  .labfig rect { fill: var(--panel); stroke: var(--rule); stroke-width: 1.2; }
+  .labfig .lab rect { fill: var(--panel); stroke: var(--muted); }
+  .labfig .lab.strong rect { fill: var(--text); stroke: var(--text); }
+  .labfig .lab text.n { fill: var(--muted); font-size: 11px; font-weight: 600; }
+  .labfig .lab.strong text.n { fill: var(--panel); }
+  .labfig .key rect { stroke: var(--text); }
+  .labfig .part rect { fill: var(--bg); }
+  .labfig text { fill: var(--muted); font: 12px var(--head); }
+  .labfig text.b { fill: var(--text); font-weight: 600; }
+  .labfig text.sm { font-size: 11px; }
+  .labfig .ar { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+  .labfig .ah { fill: var(--muted); }
   .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
   .about .panel h3 { font: 600 0.95rem var(--sans); margin: 0 0 8px; }
   .about .panel p, .about .panel li { font-size: 0.9rem; line-height: 1.55; margin: 0 0 8px; }
@@ -360,11 +373,12 @@ const money = (x) => '$' + x.toFixed(2);
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 // Colour follows the setup: traditional blue, OSO (low α) orange, then fixed order.
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-function colours(setups) {
+function colourVars(setups) {
   const rest = ['--s3', '--s4', '--s5'];
   // OSO variants stay orange: public when used darker, record shown lighter.
-  return setups.map((s) => /at target|traditional/i.test(s.label) ? css('--traditional') : /α=0\.[0-4]/.test(s.label) ? css(/when used/.test(s.label) ? '--oso-dark' : /record shown/.test(s.label) ? '--oso-light' : '--oso') : css(rest.shift() || '--s5'));
+  return setups.map((s) => /at target|traditional/i.test(s.label) ? '--traditional' : /α=0\.[0-4]/.test(s.label) ? (/when used/.test(s.label) ? '--oso-dark' : /record shown/.test(s.label) ? '--oso-light' : '--oso') : (rest.shift() || '--s5'));
 }
+const colours = (setups) => colourVars(setups).map(css);
 // Plain names from the OSO parameters.
 function name(s) {
   return baseName(s) + (s.earlier ? ' (earlier run)' : '');
@@ -388,6 +402,103 @@ function coreName(s) {
   return a === '1' ? 'Shared library' : `OSO, α ${a}`;
 }
 
+// A small picture of the lab setup, drawn from the run's data: the labs by kind, one turn (pick, check, library),
+// when work goes public under each setup, and how money and credit move. Colours are CSS variables, so it follows the theme.
+function labsFigure(d) {
+  const a = d.about, W = 320, P = 22, setups = d.setups, cv = colourVars(setups);
+  const code = d.subject === 'code';
+  const wrap = (t, max) => t.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+  const plainModel = (m) => { m = String(m).replace(/^code:|`/g, '').split('/').pop(); return /haiku/i.test(m) ? 'Haiku' : /sonnet/i.test(m) ? 'Sonnet' : /opus/i.test(m) ? 'Opus' : /deepseek/i.test(m) ? 'DeepSeek' : m; };
+  const effort = { high: 'more thinking', low: 'less thinking', medium: 'some thinking' };
+  const reps = (r) => (+r === 0 ? 'no repairs' : `${r} repair${+r === 1 ? '' : 's'}`);
+  // Lab kinds, from about.kinds ("strong (labs 1, 2): `model`, effort high, 2 repairs"); one group when all labs are alike.
+  let groups = (a.kinds || []).map((k) => {
+    const m = k.match(/^(\w+) \(labs? ([\d, ]+)\):\s*([^,]+)(?:, effort (\w+))?(?:, (\d+) repairs?)?/);
+    if (!m) return null;
+    const labs = m[2].split(',').map(Number);
+    return { kind: m[1], labs, text: [plainModel(m[3]), effort[m[4]], m[5] != null ? reps(m[5]) : null].filter(Boolean).join(', ') };
+  }).filter(Boolean);
+  if (!groups.length || groups.reduce((n, g) => n + g.labs.length, 0) !== a.labs || new Set(groups.map((g) => g.text)).size === 1)
+    groups = [{ kind: '', labs: Array.from({ length: a.labs }, (_, i) => i + 1), text: [...new Set(a.models.map(plainModel))].join(', ') + ', ' + reps(a.repairs) }];
+  const strongFirst = groups.length > 1;
+  let out = '', y = 0;
+  const T = (x, yy, t, cls = '', anchor = '') => `<text x="${x}" y="${yy}"${cls ? ` class="${cls}"` : ''}${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(t)}</text>`;
+  const arrow = (x, y1, y2) => `<path class="ar" d="M${x} ${y1} L${x} ${y2 - 2}" marker-end="url(#lf-arr)"/>`;
+  // The labs, a row of boxes, a small gap between kinds.
+  const gap = 4, ggap = 12, n = a.labs, bw = Math.min(26, (W - 2 * P - (n - groups.length) * gap - (groups.length - 1) * ggap) / n), bh = 24;
+  const rowW = n * bw + (n - groups.length) * gap + (groups.length - 1) * ggap;
+  let x = (W - rowW) / 2;
+  groups.forEach((g, gi) => {
+    g.labs.forEach((l, li) => {
+      out += `<g class="lab${strongFirst && gi === 0 ? ' strong' : ''}"><rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${bh}" rx="4"/>${bw >= 14 ? T((x + bw / 2).toFixed(1), y + 16, l, 'n', 'middle') : ''}</g>`;
+      x += bw + (li < g.labs.length - 1 ? gap : ggap);
+    });
+  });
+  y += bh + 20;
+  groups.forEach((g, gi) => {
+    const label = (g.kind ? `${g.labs.length} ${g.kind}: ` : `${g.labs.length} labs: `) + g.text;
+    out += `<g class="lab${strongFirst && gi === 0 ? ' strong' : ''}"><rect x="${P}" y="${y - 9}" width="10" height="10" rx="2"/></g>` + T(P + 16, y, label);
+    y += 17;
+  });
+  // One turn: pick, check, library.
+  const cx = W / 2;
+  out += arrow(cx, y - 4, y + 30) + T(cx + 8, y + 10, 'each turn, a lab picks', 'sm') + T(cx + 8, y + 23, 'a target or a helper', 'sm');
+  y += 30;
+  out += `<g class="key"><rect x="${cx - 100}" y="${y}" width="200" height="32" rx="8"/>${T(cx, y + 20, code ? 'Hidden tests check the code' : (d.checker || 'Lean') + ' checks the proof', 'b', 'middle')}</g>`;
+  y += 32;
+  out += arrow(cx, y, y + 24) + T(cx + 8, y + 16, 'accepted', 'sm');
+  y += 24;
+  const lw = W - 2 * P, half = (lw - 40) / 2;
+  out += `<rect class="lib" x="${P}" y="${y}" width="${lw}" height="74" rx="8"/>` + T(cx, y + 18, 'The library', 'b', 'middle');
+  out += `<g class="part"><rect x="${P + 10}" y="${y + 28}" width="${half}" height="36" rx="6"/>${T(P + 10 + half / 2, y + 50, 'private to its lab', '', 'middle')}</g>`;
+  out += `<path class="ar" d="M${P + 12 + half} ${y + 46} L${P + 28 + half} ${y + 46}" marker-end="url(#lf-arr)"/>`;
+  out += `<g class="part"><rect x="${P + 30 + half}" y="${y + 28}" width="${half}" height="36" rx="6"/>${T(P + 30 + half * 1.5, y + 50, 'public', '', 'middle')}</g>`;
+  y += 74 + 22;
+  // When work goes public, one line per setup, in its colour.
+  const when = (p) => /when a target is proved/.test(p) ? 'when its lab solves a target' : /public at once/.test(p) ? 'at once' : /when used/.test(p) ? 'once a solved target uses it' : /labs choose/.test(p) ? 'when its lab chooses' : /never/.test(p) ? 'never' : '';
+  out += T(P, y, 'Work goes public:', 'b');
+  y += 18;
+  const line = (vars, text) => {
+    vars.forEach((v, i) => { out += `<rect x="${P + i * 13}" y="${y - 9}" width="10" height="10" rx="2" style="fill:var(${v});stroke:none"/>`; });
+    const x0 = P + vars.length * 13 + 4;
+    wrap(text, Math.floor((W - x0 - 4) / 5.8)).forEach((l) => { out += T(x0, y, l); y += 15; });
+    y += 3;
+  };
+  setups.forEach((s, i) => { const w = when(s.params || ''); if (w) line([cv[i]], `${name(s)}: ${w}`); });
+  // Money and credit.
+  const num = (re) => { const v = setups.map((s) => (String(s.params || '').match(re) || [])[1]).filter((v) => v != null); return v.length ? +v[0] : null; };
+  const f = num(/· f ([\d.]+)/), epochs = num(/money in (\d+) epochs/);
+  const moves = f > 0 && epochs > 1;
+  y += 10;
+  const top = y;
+  y += 20;
+  const part = epochs === 4 ? 'quarter' : epochs === 2 ? 'half' : `1/${epochs} of the run`;
+  const share = f === 0.5 ? 'half by last ' + part + "'s earnings, half equally" : `${Math.round(f * 100)}% by last ${part}'s earnings, the rest equally`;
+  const inner = [];
+  const mx = P + 12, maxc = Math.floor((W - P - mx - 8) / 5.8);
+  const add = (t, cls = '') => wrap(t, maxc).forEach((l) => inner.push([l, cls]));
+  if (moves) { add(`Each ${part}, the money is shared out again:`, 'b'); add(share); }
+  else { add('Money', 'b'); add(`Each lab has ${money(a.budget)} for the whole run.`); }
+  const alphas = [...new Set(setups.map((s) => (String(s.params || '').match(/α ([\d.]+)/) || [])[1]).filter(Boolean))].sort((p, q) => q - p);
+  let moneyText = '';
+  inner.forEach(([l, cls]) => { moneyText += T(mx, y, l, cls); y += 15; });
+  y += 4;
+  alphas.forEach((al) => {
+    const vars = setups.map((s, i) => [s, cv[i]]).filter(([s]) => (String(s.params || '').match(/α ([\d.]+)/) || [])[1] === al).map(([, v]) => v);
+    const t = +al === 1 ? `α 1: the solver keeps all of a target's reward` : `α ${al}: the solver keeps ${al} of a target's reward; the rest goes back to the helpers it used`;
+    vars.forEach((v, i) => { moneyText += `<rect x="${mx + i * 13}" y="${y - 9}" width="10" height="10" rx="2" style="fill:var(${v});stroke:none"/>`; });
+    const x0 = mx + vars.length * 13 + 4;
+    wrap(t, Math.floor((W - P - x0 - 8) / 5.8)).forEach((l) => { moneyText += T(x0, y, l); y += 15; });
+    y += 3;
+  });
+  y += 4;
+  out += `<rect class="lib" x="${P}" y="${top}" width="${lw}" height="${y - top}" rx="8"/>` + moneyText;
+  // The loop: money goes back to the labs for the next part of the run.
+  if (moves) out += `<path class="ar" d="M${P} ${top + (y - top) / 2} L8 ${top + (y - top) / 2} L8 ${bh / 2} L${(W - rowW) / 2 - 3} ${bh / 2}" marker-end="url(#lf-arr)"/>`;
+  const desc = `${a.labs} labs (${groups.map((g) => `${g.labs.length}${g.kind ? ' ' + g.kind : ''}: ${g.text}`).join('; ')}). Each turn a lab picks a target or a helper; ${code ? 'hidden tests check the code' : 'Lean checks the proof'}; accepted work joins the library, private to its lab or public. ${setups.map((s) => `${name(s)}: public ${when(s.params || '')}`).join('. ')}.${moves ? ` Each ${part} the money is shared out again, ${share}.` : ''}`;
+  return `<svg class="labfig" viewBox="0 0 ${W} ${y + 2}" role="img" aria-label="${esc(desc)}"><defs><marker id="lf-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>${out}</svg>`;
+}
+
 // Who the labs are, what they work on, and what one round is. Older snapshots have no `about`: the block stays hidden.
 function renderAbout(d) {
   const a = d.about;
@@ -402,6 +513,7 @@ function renderAbout(d) {
   const labs = `<div class="panel"><h3>The labs</h3>
     <p>${a.labs} AI labs per run, each running ${a.models.map(esc).join(', ')}, with ${money(a.budget)} of model fees each.</p>
     <p>Each lab is a separate agent. It reads the problems and the library it can see, and decides for itself what to prove next.</p>
+    ${labsFigure(d)}
     ${d.setups.map((s) => `<p class="k">${esc(name(s))}: ${esc(s.params)}</p>`).join('')}</div>`;
   const round = `<div class="panel"><h3>One round</h3>
     <ul><li>Every lab with money left takes one turn.</li>
