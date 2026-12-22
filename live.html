@@ -12,11 +12,11 @@
 <script>if (location.hash === '#shared') location.replace('shared.html');</script>
 <script src="labs.js?v=2"></script>
 <style>
-  :root { --traditional: #2a78d6; --oso: #eb6834; --oso-dark: #a8401a; --oso-light: #f5a97f; --s3: #1baf7a; --s4: #eda100; --s5: #8a8984; --ok: #1baf7a; --fail: #c9c7c0; }
+  :root { --traditional: #2a78d6; --oso: #eb6834; --oso-dark: #a8401a; --oso-light: #f5a97f; --oso-board: #f08c2e; --s3: #1baf7a; --s4: #eda100; --s5: #8a8984; --ok: #1baf7a; --fail: #c9c7c0; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --traditional: #3987e5; --oso: #d95926; --oso-dark: #b04a1f; --oso-light: #f0a07a; --s3: #199e70; --s4: #c98500; --s5: #8f8d86; --ok: #199e70; --fail: #4a4945; }
+    :root:not([data-theme="light"]) { --traditional: #3987e5; --oso: #d95926; --oso-dark: #b04a1f; --oso-light: #f0a07a; --oso-board: #d9781f; --s3: #199e70; --s4: #c98500; --s5: #8f8d86; --ok: #199e70; --fail: #4a4945; }
   }
-:root[data-theme="dark"] { --traditional: #3987e5; --oso: #d95926; --oso-dark: #b04a1f; --oso-light: #f0a07a; --s3: #199e70; --s4: #c98500; --s5: #8f8d86; --ok: #199e70; --fail: #4a4945; }
+:root[data-theme="dark"] { --traditional: #3987e5; --oso: #d95926; --oso-dark: #b04a1f; --oso-light: #f0a07a; --oso-board: #d9781f; --s3: #199e70; --s4: #c98500; --s5: #8f8d86; --ok: #199e70; --fail: #4a4945; }
   p { margin: 0 0 12px; }
   .muted { color: var(--muted); }
   .small { font-size: 0.85rem; }
@@ -375,8 +375,8 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function colourVars(setups) {
   const rest = ['--s3', '--s4', '--s5'];
-  // OSO variants stay orange: public when used darker, record shown lighter.
-  return setups.map((s) => /at target|traditional/i.test(s.label) ? '--traditional' : /α=0\.[0-4]/.test(s.label) ? (/when used/.test(s.label) ? '--oso-dark' : /record shown/.test(s.label) ? '--oso-light' : '--oso') : (rest.shift() || '--s5'));
+  // OSO variants stay orange: public when used darker, record shown lighter, board shown amber.
+  return setups.map((s) => /at target|traditional/i.test(s.label) ? '--traditional' : /α=0\.[0-4]/.test(s.label) ? (/board shown/.test(s.label) ? '--oso-board' : /when used/.test(s.label) ? '--oso-dark' : /record shown/.test(s.label) ? '--oso-light' : '--oso') : (rest.shift() || '--s5'));
 }
 const colours = (setups) => colourVars(setups).map(css);
 // Plain names from the OSO parameters.
@@ -385,7 +385,7 @@ function name(s) {
 }
 function baseName(s) {
   // What else a setup changes besides the OSO parameters (E1: the instruction, whether earnings are shown).
-  const extra = (/told to prove/.test(s.label) ? ', told to prove' : '') + (/earnings hidden/.test(s.label) ? ', earnings hidden' : '') + (/when used/.test(s.label) ? ', public when used' : '') + (/record shown/.test(s.label) ? ', record shown' : '');
+  const extra = (/told to prove/.test(s.label) ? ', told to prove' : '') + (/earnings hidden/.test(s.label) ? ', earnings hidden' : '') + (/when used/.test(s.label) ? ', public when used' : '') + (/record shown/.test(s.label) ? ', record shown' : '') + (/board shown/.test(s.label) ? ', board shown' : '');
   return coreName(s) + extra;
 }
 // A setup whose earnings are hidden is drawn dashed, in its setup's colour.
