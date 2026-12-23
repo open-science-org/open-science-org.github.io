@@ -122,6 +122,8 @@
   .keys span { display: inline-flex; align-items: center; gap: 6px; }
   .keys span[hidden] { display: none; }
   .keys i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .keys span:has(small.p) { flex-wrap: wrap; white-space: nowrap; }
+  .keys small.p { order: 3; flex-basis: 100%; padding-left: 20px; white-space: normal; font: 0.72rem/1.35 var(--mono); color: var(--muted); }
   .keys b { font: 500 0.85rem var(--mono); font-variant-numeric: tabular-nums; }
   .replay figcaption { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
   .switch { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; margin: 10px 0 4px; }
@@ -224,10 +226,10 @@
       </div>
       <div class="plot" id="plot"></div>
       <div class="keys">
-        <span><i style="background:var(--oso)"></i>OSO, α 0.2 <b id="v-oso-0.2">0</b></span>
-        <span><i style="background:var(--grey)"></i>Shared library <b id="v-shared">0</b></span>
-        <span><i style="background:var(--trad)"></i>Traditional <b id="v-traditional">0</b></span>
-        <span id="k-planner" hidden><i style="background:var(--text)"></i>One lab plans <b id="v-planner">0</b></span>
+        <span><i style="background:var(--oso)"></i>OSO, α 0.2 <small class="p">(public at once · α 0.2 · m 0 · m_bit 0 · f 0)</small> <b id="v-oso-0.2">0</b></span>
+        <span><i style="background:var(--grey)"></i>Shared library <small class="p">(public at once · α 1 · m 0 · m_bit 0 · f 0)</small> <b id="v-shared">0</b></span>
+        <span><i style="background:var(--trad)"></i>Traditional <small class="p">(public when a target is proved · α 1 · m 0 · m_bit 0 · f 0)</small> <b id="v-traditional">0</b></span>
+        <span id="k-planner" hidden><i style="background:var(--text)"></i>One lab plans <small class="p">(public at once · α 1 · m 0 · m_bit 0 · f 0 · lab 1 plans)</small> <b id="v-planner">0</b></span>
       </div>
       <figcaption>Four AI labs (DeepSeek) on 11 hard Lean problems, with the same money in each design. The lines show problems proved, out of 11, as the money is spent: the mean of 5 runs per design. <span id="cap-off">With no one in charge, sharing early beat keeping work until a target is done.</span><span id="cap-on" hidden>A design where one lab plans and three prove did best, but a planner is not always available when coordination is decentralized.</span> This is a lead from one small experiment, not yet a settled finding: the traditional runs were made a day later, when the model cost more, so their money bought about a quarter less thinking and their count may be low for that reason. <a href="experiment/#/doc/results/community/lean-hard-2/summary.md">The full result →</a></figcaption>
     </figure>

@@ -74,6 +74,7 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; font-size: 0.88rem; }
   .legend[hidden] { display: none; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend > span:has(.nm) { align-items: flex-start; } .legend > span > .swatch { margin-top: 4px; }
   .why-points { max-width: 46em; margin: 0 0 26px; padding: 0; list-style: none; counter-reset: why; }
   .why-points li { position: relative; padding: 0 0 0 38px; margin: 0 0 14px; line-height: 1.55; counter-increment: why; }
   .why-points li::before { content: counter(why); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--muted); font: 600 0.78rem/24px var(--mono); text-align: center; }
@@ -94,7 +95,12 @@
   table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
   th, td { padding: 4px 6px; text-align: center; }
   th { font: 500 0.72rem var(--mono); color: var(--muted); }
-  td.setup { text-align: left; white-space: nowrap; }
+  td.setup { text-align: left; min-width: 13em; max-width: 22em; line-height: 1.3; padding: 5px 8px 5px 0; }
+  td.setup .p, .row .ends .p { display: block; }
+  small.p, p.p { color: var(--muted); font: 0.72rem/1.4 var(--mono); font-weight: 400; }
+  .panel p.p { margin: -6px 0 8px; }
+  .legend span.nm { display: inline; }
+  .legend .p { margin-left: 4px; }
   .cell { width: 26px; height: 22px; border-radius: 4px; display: inline-block; line-height: 22px; font-size: 0.75rem; }
   ul.feed { list-style: none; padding: 0; margin: 0; font-size: 0.92rem; max-width: 60em; }
   ul.feed li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
@@ -388,6 +394,21 @@ function baseName(s) {
   const extra = (/told to prove/.test(s.label) ? ', told to prove' : '') + (/earnings hidden/.test(s.label) ? ', earnings hidden' : '') + (/when used/.test(s.label) ? ', public when used' : '') + (/record shown/.test(s.label) ? ', record shown' : '') + (/board shown/.test(s.label) ? ', board shown' : '');
   return coreName(s) + extra;
 }
+// Every setup in OSO's parameters (when public · α · m · m_bit · f · epochs), not only the OSO ones. From the run's
+// data; an older file without them gets them from the label, e.g. "shared (at once, α=1, m=0, f=0.5, 4 epochs)".
+function paramsOf(s) {
+  if (s.params) return s.params;
+  const m = String(s.label || '').match(/\(([^)]*)\)/);
+  if (!m) return '';
+  const kv = Object.fromEntries(m[1].split(', ').map((x) => x.split('=')).filter((x) => x.length === 2));
+  const when = /at target/.test(m[1]) ? 'public when a target is proved' : /when used/.test(m[1]) ? 'public when used in a solved target' : /lab chooses/.test(m[1]) ? 'labs choose when to publish' : /never/.test(m[1]) ? 'never shared' : 'public at once';
+  const ep = (m[1].match(/(\d+) epochs/) || [])[1];
+  return [when, `α ${kv['α'] ?? 1}`, `m ${kv.m ?? 0}`, `m_bit ${kv.m_bit ?? 0}`, `f ${kv.f ?? 0}`, ...(ep ? [`money in ${ep} epochs`] : [])].join(' · ');
+}
+// A name with its parameters in brackets, for legends and lists: "Shared library (public at once · α 1 · …)".
+const bracket = (s) => (paramsOf(s) ? `(${paramsOf(s)})` : '');
+const named = (s, nm = name(s)) => `${esc(nm)}${paramsOf(s) ? ` <small class="p">${esc(bracket(s))}</small>` : ''}`;
+const legendItem = (s, c, nm) => `<span>${swatch(s, c)}<span class="nm">${named(s, nm)}</span></span>`;
 // A setup whose earnings are hidden is drawn dashed, in its setup's colour.
 const dashed = (s) => /earnings hidden/.test(s.label);
 const swatch = (s, c, extra = '') => `<span class="swatch" style="${extra}${dashed(s) ? `background:transparent;border:2px dashed ${c};box-sizing:border-box` : `background:${c}`}"></span>`;
@@ -456,7 +477,7 @@ function labsFigure(d) {
   y += 74 + 22;
   // When work goes public, one line per setup, in its colour.
   const when = (p) => /when a target is proved/.test(p) ? 'when its lab solves a target' : /public at once/.test(p) ? 'at once' : /when used/.test(p) ? 'once a solved target uses it' : /labs choose/.test(p) ? 'when its lab chooses' : /never/.test(p) ? 'never' : '';
-  out += T(P, y, 'Work goes public:', 'b');
+  out += T(P, y, 'The setups, and when work goes public:', 'b');
   y += 18;
   const line = (vars, text) => {
     vars.forEach((v, i) => { out += `<rect x="${P + i * 13}" y="${y - 9}" width="10" height="10" rx="2" style="fill:var(${v});stroke:none"/>`; });
@@ -464,9 +485,10 @@ function labsFigure(d) {
     wrap(text, Math.floor((W - x0 - 4) / 5.8)).forEach((l) => { out += T(x0, y, l); y += 15; });
     y += 3;
   };
-  setups.forEach((s, i) => { const w = when(s.params || ''); if (w) line([cv[i]], `${name(s)}: ${w}`); });
+  // Every setup by its parameters, in brackets after its name.
+  setups.forEach((s, i) => line([cv[i]], `${name(s)} ${bracket(s)}`));
   // Money and credit.
-  const num = (re) => { const v = setups.map((s) => (String(s.params || '').match(re) || [])[1]).filter((v) => v != null); return v.length ? +v[0] : null; };
+  const num = (re) => { const v = setups.map((s) => (paramsOf(s).match(re) || [])[1]).filter((v) => v != null); return v.length ? +v[0] : null; };
   const f = num(/· f ([\d.]+)/), epochs = num(/money in (\d+) epochs/);
   const moves = f > 0 && epochs > 1;
   y += 10;
@@ -479,12 +501,12 @@ function labsFigure(d) {
   const add = (t, cls = '') => wrap(t, maxc).forEach((l) => inner.push([l, cls]));
   if (moves) { add(`Each ${part}, the money is shared out again:`, 'b'); add(share); }
   else { add('Money', 'b'); add(`Each lab has ${money(a.budget)} for the whole run.`); }
-  const alphas = [...new Set(setups.map((s) => (String(s.params || '').match(/α ([\d.]+)/) || [])[1]).filter(Boolean))].sort((p, q) => q - p);
+  const alphas = [...new Set(setups.map((s) => (paramsOf(s).match(/α ([\d.]+)/) || [])[1]).filter(Boolean))].sort((p, q) => q - p);
   let moneyText = '';
   inner.forEach(([l, cls]) => { moneyText += T(mx, y, l, cls); y += 15; });
   y += 4;
   alphas.forEach((al) => {
-    const vars = setups.map((s, i) => [s, cv[i]]).filter(([s]) => (String(s.params || '').match(/α ([\d.]+)/) || [])[1] === al).map(([, v]) => v);
+    const vars = setups.map((s, i) => [s, cv[i]]).filter(([s]) => (paramsOf(s).match(/α ([\d.]+)/) || [])[1] === al).map(([, v]) => v);
     const t = +al === 1 ? `α 1: the solver keeps all of a target's reward` : `α ${al}: the solver keeps ${al} of a target's reward; the rest goes back to the helpers it used`;
     vars.forEach((v, i) => { moneyText += `<rect x="${mx + i * 13}" y="${y - 9}" width="10" height="10" rx="2" style="fill:var(${v});stroke:none"/>`; });
     const x0 = mx + vars.length * 13 + 4;
@@ -514,7 +536,7 @@ function renderAbout(d) {
     <p>${a.labs} AI labs per run, each running ${a.models.map(esc).join(', ')}, with ${money(a.budget)} of model fees each.</p>
     <p>Each lab is a separate agent. It reads the problems and the library it can see, and decides for itself what to prove next.</p>
     ${labsFigure(d)}
-    ${d.setups.map((s) => `<p class="k">${esc(name(s))}: ${esc(s.params)}</p>`).join('')}</div>`;
+    ${d.setups.map((s) => `<p class="k">${esc(name(s))} ${esc(bracket(s))}</p>`).join('')}</div>`;
   const round = `<div class="panel"><h3>One round</h3>
     <ul><li>Every lab with money left takes one turn.</li>
     <li>In its turn it tries a target, or states a new lemma and proves it.</li>
@@ -552,7 +574,7 @@ function render(d) {
   $('progresslede').textContent = running ? 'Mean over the runs so far of each setup. Each run has the same money; the graph runs to what has been spent so far.'
     : "Mean over each setup's runs. Each run had the same money; each line ends where that setup stopped spending.";
   // Labs paid only for their own tries: searching the library and retrying after a duplicate were paid by us.
-  if (d.freeCoordination) $('progresslede').textContent += ` Money here is work: what labs spent on their own tries. Searching the library was free to them (and, in runs before Nov 28, 2026, the retry after a duplicate); we paid ${d.setups.map((s) => `${s.label} ${money(s.coord || 0)}`).join(', ')} a run for that.`;
+  if (d.freeCoordination) $('progresslede').textContent += ` Money here is work: what labs spent on their own tries. Searching the library was free to them (and, in runs before Nov 28, 2026, the retry after a duplicate); we paid ${d.setups.map((s) => `${name(s)} ${bracket(s)} ${money(s.coord || 0)}`).join(', ')} a run for that.`;
   // A short title (the name before the colon); the setups, money and date on a small line under it.
   const cut = d.title.indexOf(': ');
   $('title').textContent = cut > 0 ? d.title.slice(0, cut) : d.title;
@@ -576,10 +598,10 @@ function render(d) {
     return `<div class="card"><div class="name">${swatch(s, col[i])}${esc(name(s))}</div>
       <div class="big">${mean.toFixed(1)} <span class="muted small">of ${d.targets.length} proved</span></div>
       <div class="muted small">${money(spent)} spent a run · ${s.runs.done} done, ${s.runs.running} running of ${s.runs.total}</div>
-      <div class="muted small">${esc(s.params)}</div></div>`;
+      <div class="muted small">${esc(bracket(s))}</div></div>`;
   }).join('');
 
-  const legendHtml = d.setups.map((s, i) => `<span>${swatch(s, col[i])}${esc(name(s))}</span>`).join('');
+  const legendHtml = d.setups.map((s, i) => legendItem(s, col[i])).join('');
   for (const id of ['legend', 'legend-lem', 'legend-steps']) $(id).innerHTML = legendHtml;
   chart(d, col, 'curve', 'chart', 'problems proved');
   // Coding has no statements to count once: what shows progress there is how much of each target already works.
@@ -602,7 +624,7 @@ function render(d) {
   chart(d, col, 'stepCurve', 'chart-steps', `hidden steps proved (of ${hidden})`, { ymax: hidden, runs: 'stepRuns' });
 
   const head = d.targets.map((t) => `<th title="depth ${t.depth}, bounty ${t.bounty}">${esc(t.id)}</th>`).join('');
-  const rows = d.setups.map((s, i) => `<tr><td class="setup">${esc(name(s))}</td>${d.targets.map((t) => {
+  const rows = d.setups.map((s, i) => `<tr><td class="setup">${named(s)}</td>${d.targets.map((t) => {
     const n = s.proved[t.id] || 0, k = s.runs.total, f = n / k;
     return `<td><span class="cell" title="${esc(t.id)}: ${n} of ${k} runs" style="background:${n ? col[i] : 'var(--soft)'};opacity:${n ? 0.25 + 0.75 * f : 1};color:${f > 0.5 ? '#fff' : 'var(--text)'}">${n || ''}</span></td>`;
   }).join('')}</tr>`).join('');
@@ -613,7 +635,7 @@ function render(d) {
   $('built-sec').hidden = !d.built;
   if (d.built) $('built').innerHTML = d.setups.map((s, i) => {
     const b = d.built[s.key] || { on: 0, scratch: 0 }, n = b.on + b.scratch;
-    return `<div class="row"><div class="ends"><span>${esc(name(s))}</span><span class="muted" style="font-weight:400">${n} new result${n === 1 ? '' : 's'}</span></div>
+    return `<div class="row"><div class="ends"><span>${named(s)}</span><span class="muted" style="font-weight:400">${n} new result${n === 1 ? '' : 's'}</span></div>
       <div class="bar" role="img" aria-label="${b.on} built on others, ${b.scratch} from scratch">${b.on ? `<span style="width:${100 * b.on / n}%;background:${col[i]}"></span>` : ''}${b.scratch ? `<span style="width:${100 * b.scratch / n}%;background:var(--rule)"></span>` : ''}</div>
       <div class="nums"><span>${b.on} built on others</span><span>${b.scratch} from scratch</span></div></div>`;
   }).join('');
@@ -699,7 +721,7 @@ function dagView(d, col) {
           g += `<circle cx="${lay.L + c * lay.COLW}" cy="${lay.H + 18 + j * 8}" r="2.6" fill="none" stroke="${LAB[(e.lab - 1) % LAB.length]}" stroke-width="1.2"><title>${esc(e.n)}: lab ${e.lab}, round ${e.round}, off our route\n${esc(e.s || '')}</title></circle>`;
         });
       }
-      return `<div class="panel"><h3>${swatch(s, ink)}${esc(name(s))}</h3>
+      return `<div class="panel"><h3>${swatch(s, ink)}${esc(name(s))}</h3><p class="p">${esc(bracket(s))}</p>
         <div class="stats"><div>Money spent<b>$${spent.toFixed(2)} <small>/ $${d.moneyPerRun.toFixed(2)}</small></b></div><div>Targets proved<b>${solved.toFixed(1)} <small>/ ${d.targets.length}</small></b></div><div>Deepest proved<b>${deepest} <small>/ ${lay.depths.at(-1)}</small></b></div></div>
         <p class="this">${ok + no ? `This round: ${ok + no} tr${ok + no === 1 ? 'y' : 'ies'} at targets, ${ok} accepted` : 'This round: no tries at targets'}</p>
         <svg viewBox="0 0 ${lay.W} ${H}" role="img" aria-label="${esc(name(s))}: steps and targets proved by round ${R}">${g}</svg></div>`;
@@ -849,7 +871,7 @@ function renderWhy(d, col) {
   const all = () => true, easy = (dp) => dp <= 3, deep = (dp) => dp >= 4;
   const moneyOpt = (axis, label, yLabel, extra = {}) => { const xmax = Math.max(...sets.flatMap((x) => x.reps.map((r) => r[axis].at(-1) || 0))) * 1.03; return { steps: true, xmax, xLabel: label, yLabel, xfmt: (v) => '$' + v.toFixed(xmax < 0.2 ? 3 : 2), tipHead: (m) => `$${m.toFixed(xmax < 0.2 ? 3 : 2)} ${axis === 'totalBy' ? 'in all' : 'of work'}`, ...extra }; };
 
-  const legendWhy = sets.map((x) => `<span>${swatch(x.s, x.color)}${esc(x.name)}</span>`).join('');
+  const legendWhy = sets.map((x) => legendItem(x.s, x.color, x.name)).join('');
   document.querySelectorAll('[data-why-legend]').forEach((el) => { el.innerHTML = legendWhy + (el.dataset.whyLegend === 'map' ? `<span><span class="swatch" style="background:transparent;border:2px dashed ${css('--s5')};box-sizing:border-box"></span>steps in our proof</span>` : ''); });
 
   // Depth: steps proved at each depth (mean over runs), and how many the proof has there.
