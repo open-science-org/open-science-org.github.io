@@ -231,7 +231,14 @@ function colourVars(setups) {
   // OSO variants stay orange: public when used darker, record shown lighter, board shown amber.
   return setups.map((s) => /at target|traditional/i.test(s.label) ? '--traditional' : /α=0\.[0-4]/.test(s.label) ? (/board shown/.test(s.label) ? '--oso-board' : /when used/.test(s.label) ? '--oso-dark' : /record shown/.test(s.label) ? '--oso-light' : '--oso') : (rest.shift() || '--s5'));
 }
-const colours = (setups) => colourVars(setups).map(css);
+// Setups that share a colour (one setup under several money rules, say) are told apart by line style: the first
+// solid, the next dashed, then dotted. A setup whose earnings are hidden is always dashed.
+const DASHES = ['', '7 5', '2 4', '10 4 2 4'], DASH = new WeakMap();
+const colours = (setups) => {
+  const vars = colourVars(setups), seen = {};
+  setups.forEach((s, i) => { const k = seen[vars[i]] = (seen[vars[i]] ?? -1) + 1; DASH.set(s, /earnings hidden/.test(s.label) ? '7 5' : DASHES[k % DASHES.length]); });
+  return vars.map(css);
+};
 // Plain names from the OSO parameters.
 function name(s) {
   return baseName(s) + (s.earlier ? ' (earlier run)' : '');
@@ -257,8 +264,8 @@ const bracket = (s) => (paramsOf(s) ? `(${paramsOf(s)})` : '');
 const named = (s, nm = name(s)) => `${esc(nm)}${paramsOf(s) ? ` <small class="p">${esc(bracket(s))}</small>` : ''}`;
 const legendItem = (s, c, nm) => `<span>${swatch(s, c)}<span class="nm">${named(s, nm)}</span></span>`;
 // A setup whose earnings are hidden is drawn dashed, in its setup's colour.
-const dashed = (s) => /earnings hidden/.test(s.label);
-const swatch = (s, c, extra = '') => `<span class="swatch" style="${extra}${dashed(s) ? `background:transparent;border:2px dashed ${c};box-sizing:border-box` : `background:${c}`}"></span>`;
+const dashed = (s) => DASH.get(s) ?? (/earnings hidden/.test(s.label) ? '7 5' : '');
+const swatch = (s, c, extra = '') => `<span class="swatch" style="${extra}${dashed(s) ? `background:transparent;border:2px ${dashed(s) === '2 4' ? 'dotted' : 'dashed'} ${c};box-sizing:border-box` : `background:${c}`}"></span>`;
 function coreName(s) {
   const p = s.label;
   if (/at target/.test(p)) return 'Traditional';
@@ -641,7 +648,7 @@ function chart(d, col, key, el, what, opt = {}) {
     // A setup's line ends at the most its runs have spent: one that has spent less is not drawn as stalled.
     const end = Math.min(xmax, own(s));
     const pts = s[key].filter(([m]) => m <= end).concat([[end, valAt(s, end)]]).map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    g += `<polyline points="${pts}" fill="none" stroke="${col[i]}" stroke-width="2" stroke-linejoin="round"${dashed(s) ? ' stroke-dasharray="7 5"' : ''}/>`;
+    g += `<polyline points="${pts}" fill="none" stroke="${col[i]}" stroke-width="2" stroke-linejoin="round"${dashed(s) ? ` stroke-dasharray="${dashed(s)}"` : ''}/>`;
   });
   g += `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
   $(el).innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${what} for the money spent, by setup">${g}<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg><div class="tip" id="${el}-tip"></div>`;
@@ -700,7 +707,7 @@ function lines(el, series, opt) {
 // lists (totalBy, turnsBy, lostBy, why) and the proof's depths; older snapshots have none and the section stays hidden.
 function renderWhy(d, col) {
   const depthOf = new Map((d.dag || []).filter((n) => !n.posted).map((n) => [n.id, n.depth]));
-  const sets = d.setups.map((s, i) => ({ s, color: col[i], name: name(s), dash: dashed(s) ? '7 5' : '', reps: s.reps.filter((r) => r.status !== 'waiting' && r.why && r.spentBy && r.spentBy.length > 1 && r.covered) })).filter((x) => x.reps.length);
+  const sets = d.setups.map((s, i) => ({ s, color: col[i], name: name(s), dash: dashed(s), reps: s.reps.filter((r) => r.status !== 'waiting' && r.why && r.spentBy && r.spentBy.length > 1 && r.covered) })).filter((x) => x.reps.length);
   $('why-sec').hidden = sets.length < 2 || !depthOf.size || !sets.some((x) => x.reps.some((r) => Object.keys(r.covered).length));
   if ($('why-sec').hidden) return;
   const mean = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1), sum = (xs) => xs.reduce((a, b) => a + b, 0);
