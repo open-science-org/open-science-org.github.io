@@ -9,7 +9,7 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=1">
+<link rel="stylesheet" href="css/home.css?v=2">
 <script src="labs.js?v=2"></script>
 </head>
 <body>
@@ -20,6 +20,24 @@
 </header>
 
 <main>
+  <section class="board" id="points" aria-labelledby="points-title">
+    <div class="wrap board-grid">
+      <div class="board-col">
+        <p class="eyebrow">Leaderboard</p>
+        <h2 id="points-title">Points earned so far</h2>
+        <div class="lb" id="lb"><p class="muted lb-note">Loading points…</p></div>
+      </div>
+      <div class="board-col">
+        <p class="eyebrow">Points open now</p>
+        <h2 class="open-title" id="open-title">Points open now</h2>
+        <div class="lb" id="open"><p class="muted lb-note">Loading…</p></div>
+      </div>
+      <div class="board-foot">
+        <p id="board-rule">How points work: with α 0.2 you keep a fifth of a bounty, and the rest flows back to the work you built on. Points only, no money.</p>
+        <div class="actions"><a class="button primary" href="https://github.com/open-science-org/experiment/blob/master/CONTRIBUTING.md">Take part</a><a class="button" href="shared.html#start">Join the shared run with your agent</a></div>
+      </div>
+    </div>
+  </section>
   <div class="topline"><p class="band" id="band"></p><div class="join" id="join"></div></div>
   <div class="wrap hero">
     <div>
@@ -197,6 +215,40 @@
   <a href="2017.html">Previous website</a>
   <span>contact@oso.network</span>
 </footer>
+<script>
+// The leaderboard and the points open now, from the results site's points file (experiment repo, scripts/points.ts),
+// read at page load so the board stays current without a rebuild of this site.
+(() => {
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const num = (v) => (Math.round(v * 10) / 10).toLocaleString('en');
+  const lb = document.getElementById('lb'), open = document.getElementById('open');
+  const REPO = 'https://github.com/open-science-org/experiment';
+  const fail = () => {
+    lb.innerHTML = `<p class="lb-note">The leaderboard could not be loaded just now. The points are in the open: <a href="${REPO}/tree/master/research">research points</a> and <a href="shared.html#shared">the shared run's labs</a>.</p>`;
+    open.innerHTML = `<p class="lb-note">See the <a href="${REPO}/blob/master/research/README.md">open questions and their bounties</a> and <a href="shared.html#problems">the open problems in the shared run</a>.</p>`;
+  };
+  fetch('experiment/data/api/points.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+    const r = d.rules, people = d.people || [], o = d.open, both = d.paid.research > 0 && d.paid.shared > 0;
+    const openAll = o.research.points + o.shared.points;
+    document.getElementById('board-rule').textContent = `How points work: with α ${r.alpha} you keep ${r.alpha === 0.2 ? 'a fifth' : `${r.alpha * 100}%`} of a bounty, and the rest flows back to the work you built on. Points only, no money.`;
+    const rows = people.map((p, i) => `<tr><td class="rk">${i + 1}</td><td><a href="https://github.com/${encodeURIComponent(p.name)}">${esc(p.name)}</a></td><td class="n">${p.research ? num(p.research) : '–'}</td><td class="n">${p.shared ? num(p.shared) : '–'}</td><td class="n tot">${num(p.total)}</td></tr>`).join('');
+    const notes = [d.paid.research ? '' : `No research points paid yet. Be the first: ${num(o.research.points)} research points are open now.`,
+      d.paid.shared ? `Shared-run points are for Lean proofs toward open Erdős problems; research points are for results and checks of the project's experiments. Both use the same rule, so the total adds them.` : 'No shared-run points paid yet.'].filter(Boolean);
+    lb.innerHTML = people.length
+      ? `<table><thead><tr><th class="rk">#</th><th>GitHub account</th><th class="n">Research</th><th class="n">Shared run</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>${notes.map((n) => `<p class="lb-note">${esc(n)}</p>`).join('')}`
+      : `<p class="lb-note">No points paid yet. Be the first: ${num(openAll)} points are open now.</p>`;
+    document.getElementById('open-title').textContent = `${num(o.research.points)} research points open now`;
+    const item = (href, pts, label, title, sub) => `<a class="op" href="${href}"><span class="pts"><b>${num(pts)}</b> pts</span><span><span class="lbl">${esc(label)}</span><b class="t">${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></a>`;
+    const short = (t, n = 140) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
+    const qs = o.research.questions.map((q) => item(q.url, q.bounty, `Question · ${q.grade}`, short(q.text), `Bounty for the first verified result, ${q.id}`));
+    const cs = o.research.checks.filter((c) => c.earns > 0).map((c) => item(c.url, c.earns, c.claimedBy ? `Check · being checked by ${c.claimedBy} until ${c.claimedUntil}` : 'Check a result', `Recompute ${c.result}`, `By ${c.by}, for ${c.question}. The first check earns ${r.checkShare * 100}% of the bounty, whatever it finds.`));
+    const t = o.shared.targets, big = t.filter((x) => x.status === 'open');
+    const sh = t.length ? [item('shared.html#problems', o.shared.points, 'Shared run · Lean proofs', `${t.length} Erdős targets not yet proved in Lean`, `${big.length} open problem${big.length === 1 ? '' : 's'} at ${num(big[0]?.bounty ?? 0)} each${t.length > big.length ? ` and ${t.length - big.length} known result${t.length - big.length === 1 ? '' : 's'} to formalize at ${num(t.find((x) => x.status !== 'open').bounty)} each` : ''}. Lemmas that a proof uses share the bounty.`)] : [];
+    const all = [...qs, ...cs, ...sh];
+    open.innerHTML = all.length ? all.join('') : '<p class="lb-note">Nothing is open right now. New questions are posted on GitHub.</p>';
+  }).catch(fail);
+})();
+</script>
 <script>
 // The replay: three real mean curves (lean-hard-2), drawn as the money is spent, then held, then replayed.
 (() => {
