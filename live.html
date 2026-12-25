@@ -409,14 +409,18 @@ const LAB_LIGHT = ['#1baf7a', '#8f3fb8', '#ef8fb0', '#b89a00'], LAB_DARK = ['#19
 const LAB = new Proxy([], { get: (_, k) => (k === 'length' ? 4 : (isDark() ? LAB_DARK : LAB_LIGHT)[k]) });
 
 function render(d) {
-  const running = d.setups.some((s) => s.runs.running > 0 || s.runs.done < s.runs.total);
+  const going = d.setups.some((s) => s.runs.running > 0 || s.runs.done < s.runs.total);
+  // A test in batches (plannedRuns): between batches nothing is running, but it is not finished until all planned runs are.
+  const finishedRuns = d.setups.reduce((a, s) => a + s.runs.done, 0);
+  const waiting = !going && !d.paused && (d.plannedRuns || 0) > finishedRuns;
+  const running = going || waiting;
   $('data').hidden = false; $('idle').hidden = true;
   // Paused by a usage limit, or no news for 10 minutes while it should be running: say so, so a stopped stream never looks live.
   const until = d.paused && d.paused.until ? new Date(d.paused.until) : null;
   const quiet = Date.now() - d.updatedAt > 10 * 60000 && (!d.paused || (until && Date.now() - until > 10 * 60000));
-  const stale = running && quiet;
-  $('pill').classList.toggle('on', running && !d.paused && !stale);
-  $('state').textContent = d.paused ? 'Paused' : running ? 'Live' : 'Finished';
+  const stale = going && quiet;
+  $('pill').classList.toggle('on', going && !d.paused && !stale);
+  $('state').textContent = d.paused ? 'Paused' : waiting ? 'Waiting for the next batch' : running ? 'Live' : 'Finished';
   const when = (t) => t.toLocaleString([], new Date().toDateString() === t.toDateString() ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   $('livenote').hidden = !(d.paused || stale);
   $('livenote').classList.toggle('warn', !!stale);
@@ -440,7 +444,7 @@ function render(d) {
   // A finished experiment's answer, right under its question.
   $('answer').hidden = running || !d.answer;
   $('answer').innerHTML = !running && d.answer ? `<b>Answer:</b> ${esc(d.answer)}${d.results ? ' <a href="#results-sec">Full results ↓</a>' : ''}` : '';
-  const done = d.setups.reduce((a, s) => a + s.runs.done, 0), total = d.setups.reduce((a, s) => a + s.runs.total, 0);
+  const done = d.setups.reduce((a, s) => a + s.runs.done, 0), total = Math.max(d.plannedRuns || 0, d.setups.reduce((a, s) => a + s.runs.total, 0));
   $('updated').textContent = `Updated ${ago(d.updatedAt)} · ${done} of ${total} runs finished · ${d.targets.length} problems · ${money(d.moneyPerRun)} per run`;
   const col = colours(d.setups);
   renderAbout(d);
@@ -850,7 +854,7 @@ async function load() {
   // An older run opened by its link stays in the list, so the one on screen is always marked.
   const shown = showAll ? list : list.filter((e, k) => k < RECENT || e.id === picked), hidden = list.length - shown.length;
   const more = list.length > RECENT ? `<button class="exp more" type="button" id="exps-more" aria-expanded="${showAll}">${showAll ? 'See fewer' : `See more (${hidden})`}</button>` : '';
-  $('exps').innerHTML = (labsNow ? sharedLink : '') + shown.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.paused ? 'paused' : e.running ? 'live' : 'finished'} · AI labs</span></a>`).join('')
+  $('exps').innerHTML = (labsNow ? sharedLink : '') + shown.map((e) => `<a class="exp${e.running ? ' run' : ''}" href="?id=${encodeURIComponent(e.id)}" data-id="${esc(e.id)}" aria-current="${e.id === picked}"><span class="d"></span>${esc(e.title.split(': ')[0])}<span class="k">${e.paused ? 'paused' : e.running ? 'live' : e.plannedRuns > (e.runs?.done || 0) ? 'waiting' : 'finished'} · AI labs</span></a>`).join('')
     + more + (labsNow ? '' : sharedLink);
   $('exps-more')?.addEventListener('click', () => { showAll = !showAll; load(); });
   $('sharednow').hidden = !(labsNow && !list.some((e) => e.running));

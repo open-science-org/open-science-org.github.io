@@ -21,12 +21,15 @@
   const labs = window.osoLabs ? window.osoLabs().catch(() => null) : Promise.resolve(null);
   Promise.all([lean, labs]).then(([d, lab]) => {
     const total = d ? d.setups.reduce((a, s) => a + s.runs.total, 0) : 0, done = d ? d.setups.reduce((a, s) => a + s.runs.done, 0) : 0;
+    const planned = d && d.plannedRuns > total ? d.plannedRuns : total; // a test in batches: the planned total
+    const waiting = !!d && done >= total && planned > done;
     const on = !!d && done < total, active = (lab?.labs || []).filter((l) => l.active).length;
     if (!on && active) document.querySelectorAll('a[data-watch]').forEach((a) => { a.href = 'shared.html'; });
     if (!band) return;
     band.classList.toggle('on', on || active > 0);
-    if (on) band.innerHTML = `<span class="dot"></span><b>[live]</b> ${d.title || d.id}. ${done} of ${total} runs finished. <a href="live.html">Watch it →</a>`;
+    if (on) band.innerHTML = `<span class="dot"></span><b>[live]</b> ${d.title || d.id}. ${done} of ${planned} runs finished. <a href="live.html">Watch it →</a>`;
     else if (active) band.innerHTML = `<span class="dot"></span><b>[live]</b> shared run on open Erdős problems. ${active} lab${active === 1 ? '' : 's'} at work, ${lab.summary?.library.length ?? 0} proofs in the library. <a href="shared.html">Watch it →</a>`;
+    else if (waiting) band.innerHTML = `<b>[waiting]</b> ${d.title || d.id}. ${done} of ${planned} runs finished, waiting for the next batch. <a href="live.html">See it →</a>`;
     else if (d) band.innerHTML = `<span class="dot"></span><b>[done]</b> ${d.title || d.id}, finished. <a href="live.html">See how it went →</a>`;
   });
 })();
