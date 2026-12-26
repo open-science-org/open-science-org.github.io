@@ -414,3 +414,134 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
 .tile .lb th, .tile .lb td { padding: 5px 8px; }
 .tile .lb thead th { white-space: nowrap; }
 .tile-board .actions .button { padding: 6px 10px; font-size: 0.78rem; }
+
+/* Story layout (replaces the four equal columns above). Laptop and wider: the question band, then three columns:
+   left the replay (the real one, landscape) with three small cards under it; middle the live card; right points open
+   now, the leaderboard and the join card. Cards keep their natural height; the spare height of the window goes to
+   the lists that scroll (the live feed and the points open now). */
+.cards { display: grid; gap: 12px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.smalls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.smalls .tile { padding: 12px 14px; }
+.tile-board .actions { margin-top: 10px; padding-top: 0; }
+
+/* The replay inside its card: the graph on the left, its key and caption beside it. */
+.tile-replay { padding: 14px 16px 12px; }
+.tile-replay .replay { margin: 0; padding: 0; border: 0; background: none; display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); grid-template-areas: "head head" "switch switch" "plot keys" "cap cap"; gap: 0 16px; }
+.tile-replay .replay-head { grid-area: head; }
+.tile-replay .replay-head .eyebrow { color: var(--accent-ink); }
+.tile-replay .switch { grid-area: switch; justify-self: start; margin: 2px 0 8px; }
+.tile-replay .plot { grid-area: plot; align-self: start; }
+.tile-replay .keys { grid-area: keys; align-self: center; flex-direction: column; flex-wrap: nowrap; gap: 8px; margin: 0; }
+.tile-replay .keys small.p { padding-left: 20px; }
+.tile-replay figcaption { grid-area: cap; margin-top: 6px; font: 0.8rem/1.4 var(--head); }
+.tile-replay .tfoot { padding-top: 6px; }
+#replay .hero { grid-template-columns: minmax(0, 1fr); }
+.up-replay { margin: 14px 0 0; font-size: 0.85rem; }
+
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.92fr) minmax(0, 1.13fr); grid-template-rows: auto 1fr; }
+  .tile-question { grid-column: 1 / -1; }
+  .col-mid .tile-live { flex: 1 1 auto; }
+  .col-right .tile-open { flex: 1 1 auto; }
+  .col-left .smalls { flex: 1 1 auto; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .tile-question, .col-left { grid-column: 1 / -1; }
+  .col-mid .tile-live, .col-right .tile-open { flex: 1 1 auto; }
+}
+@media (min-width: 901px) {
+  .first .cards { grid-template-rows: auto auto 1fr; }
+}
+@media (min-width: 1101px) {
+  .first .cards { grid-template-rows: auto 1fr; }
+}
+/* Phones: one column, in story order. */
+@media (max-width: 900px) {
+  .col, .smalls { display: contents; }
+  .tile-question { order: 0; } .smalls > a[href="#how"] { order: 1; } .tile-replay { order: 2; } .smalls > a[href="#findings"] { order: 3; }
+  .tile-live { order: 4; } .smalls > a[href="#questions"] { order: 5; } .tile-open { order: 6; } .tile-board { order: 7; } .tile-join { order: 8; }
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; }
+}
+.tile-board .lb th, .tile-board .lb td { padding: 5px 6px; }
+.tile-board .lb table { font-size: 0.78rem; }
+@media (min-width: 901px) {
+  .col-right .tile-open .lb { min-height: 96px; }
+  .col-right .tile-open { min-height: 0; }
+  .tile-replay .keys small.p { font-size: 0.68rem; }
+}
+.replay-note { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); }
+.replay-note b { color: var(--text); }
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.95fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr auto; }
+  .first .cards { grid-template-rows: auto 1fr auto; }
+  .col-left { grid-row: 2 / 4; }
+  .tile-join { grid-column: 2 / 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 20px; }
+  .tile-join .eyebrow { grid-column: 1 / -1; }
+  .tile-join h3 { margin: 0; }
+  .tile-join .go { margin: 0; padding: 0; }
+  .tile-join .also { grid-column: 2; margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-join { grid-column: 1 / -1; }
+}
+.tile-replay .replay { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+@media (min-width: 901px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .tile-join .join-acts { grid-column: 4; grid-row: 2 / 4; margin: 0; align-self: center; }
+  .tile-join .go { grid-column: 3; grid-row: 2; }
+}
+.join-acts { position: relative; z-index: 1; gap: 8px; margin-top: 8px; }
+.join-acts .button { padding: 6px 10px; font-size: 0.78rem; }
+.intro { padding-bottom: 8px; }
+.tile-question { padding: 10px 24px; }
+@media (min-width: 901px) {
+  .tile-join > h3 { grid-column: 1; grid-row: 2; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2; }
+  .tile-join > .also { grid-column: 2; grid-row: 3; }
+}
+@media (min-width: 901px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .tile-join .join-acts { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join .go { grid-column: 1; grid-row: 3; }
+}
+@media (min-width: 901px) {
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2 / 4; }
+  .tile-join .join-acts { grid-column: 3; grid-row: 3; }
+  .tile-join .go { grid-column: 1; grid-row: 3; align-self: center; }
+  .tile-join > .also { grid-row: 3; align-self: center; }
+}
+.cards { padding-bottom: 10px; }
+.tile .lb-note { padding: 5px 10px; }
+.tile-board .lb th, .tile-board .lb td { padding: 4px 6px; }
+.tile-board h2, .tile-open h2 { margin-bottom: 8px; }
+@media (min-width: 901px) {
+  .tile-join { display: grid; align-items: baseline; gap: 2px 20px; }
+  .tile-join .eyebrow { grid-column: 1 / -1; }
+  .tile-join h3 { margin: 0; }
+  .tile-join .go { margin: 0; padding: 0; }
+  .tile-join .also { margin: 0; }
+}
+/* Narrow laptops: the replay spans the width, so keep its graph from growing too tall. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+/* Tall windows: a wider left column and the key under the graph, so the graph takes the spare height. */
+@media (min-width: 1101px) and (min-height: 1000px) {
+  .cards { grid-template-columns: minmax(0, 2.1fr) minmax(0, 0.95fr) minmax(0, 1.15fr); }
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; }
+  .tile-replay .keys > span { flex: 1 1 0; min-width: 150px; }
+}
+.smalls { align-items: stretch; }
+.first > .wrap { width: 100%; }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .col-right .tile-open .lb { min-height: 64px; }
+  .tile-live .lfeed { min-height: 120px; }
+}
+@media (max-width: 900px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+}
