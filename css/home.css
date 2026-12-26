@@ -628,7 +628,7 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
 .xl-note { padding: 8px 10px; font-size: 0.8rem !important; }
 .xl-note a { color: var(--accent-ink); }
 @media (min-width: 901px) {
-  .col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); grid-template-rows: auto 1fr; grid-template-areas: "replay smalls" "exp smalls"; }
+  .col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); grid-template-rows: auto 1fr; grid-template-areas: "replay smalls" "exp exp"; }
   .col-left .tile-replay { grid-area: replay; }
   .col-left .tile-exp { grid-area: exp; min-height: 0; }
   .col-left .smalls { grid-area: smalls; display: flex; flex-direction: column; }
