@@ -586,3 +586,31 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
   .smalls .tile p { font-size: 0.82rem; }
 }
 @media (min-width: 1101px) { .cards { gap: 10px; padding-bottom: 4px; } .col { gap: 10px; } .smalls { gap: 10px; } }
+/* The join strip: right under the question, the one call to action, with the labs count and the copy line in it. */
+.tile-join { border: 2px solid var(--oso) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--oso) 12%, transparent); }
+.tile-join .join { position: relative; z-index: 2; margin: 0; }
+.tile-replay .switch button { white-space: nowrap; padding: 3px 8px; }
+@media (min-width: 1101px) {
+  .tile-join { grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, 0.8fr) auto; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2 / 4; }
+  .tile-join .join { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join > .also { grid-column: 4; grid-row: 2 / 4; }
+  .tile-join .join-acts { grid-column: 5; grid-row: 2 / 4; }
+  .col { grid-row: 3; }
+  .cards, .first .cards { grid-template-rows: auto auto 1fr; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-join { grid-row: 2; }
+  .col-left { grid-row: 3; }
+  .col-mid, .col-right { grid-row: 4; }
+  .cards, .first .cards { grid-template-rows: auto auto auto 1fr; }
+  .tile-join .join { grid-column: 2 / 4; grid-row: 4; }
+}
+@media (max-width: 900px) {
+  .tile-question { order: -2; } .tile-join { order: -1; }
+  .tile-join .join { margin: 8px 0; }
+}
+@media (min-width: 901px) and (max-width: 1600px) {
+  .tile-replay .replay { grid-template-areas: "eb eb sp" "sw sw sw" "plot plot plot" "keys keys keys" "cap cap cap" !important; }
+  .tile-replay .switch { justify-self: start; margin: 4px 0 4px; }
+}
