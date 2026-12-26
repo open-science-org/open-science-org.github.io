@@ -545,3 +545,44 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
   .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
   .tile-replay .keys { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
 }
+/* A smaller replay card: label, switch and spend on one row; a one-line key (setup details on hover and below). */
+.tile-replay .replay, .tile-replay .replay { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-areas: "eb sw sp" "plot plot plot" "keys keys keys" "cap cap cap" !important; align-items: center; gap: 0 12px; }
+.tile-replay .replay-head { display: contents; }
+.tile-replay .replay-head .eyebrow { grid-area: eb; margin: 0; }
+.tile-replay .spent { grid-area: sp; }
+.tile-replay .switch { grid-area: sw; margin: 0 0 6px; }
+.tile-replay .switch button { padding: 3px 10px; font-size: 0.72rem; }
+.tile-replay .keys { flex-direction: row !important; flex-wrap: wrap !important; gap: 2px 16px !important; margin: 4px 0 0 !important; font-size: 0.78rem; }
+.tile-replay .keys > span { flex: none !important; min-width: 0 !important; cursor: help; }
+.tile-replay .keys small.p { display: none; }
+.tile-replay figcaption { margin-top: 2px; font-size: 0.76rem; }
+.tile-replay .plot text { font-size: 10px; }
+.tile-replay { padding: 12px 14px 10px; }
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+}
+@media (min-width: 1101px) and (min-height: 1000px) {
+  .cards { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+}
+@media (max-width: 900px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "eb sp" "sw sw" "plot plot" "keys keys" "cap cap" !important; }
+  .tile-replay .switch { justify-self: start; margin-top: 6px; }
+}
+@media (min-width: 1101px) {
+  .col-left { grid-row: 2; }
+  .tile-join { grid-column: 1 / -1; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-replay .plot { max-width: 620px; }
+}
+@media (min-width: 1101px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; padding: 10px 16px; }
+  .tile-join > h3 { grid-column: 1; grid-row: 2; }
+  .tile-join .go { grid-column: 1; grid-row: 3; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2 / 4; }
+  .tile-join > .also { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join .join-acts { grid-column: 4; grid-row: 2 / 4; }
+  .smalls .tile { padding: 10px 12px; }
+  .smalls .tile p { font-size: 0.82rem; }
+}
+@media (min-width: 1101px) { .cards { gap: 10px; padding-bottom: 4px; } .col { gap: 10px; } .smalls { gap: 10px; } }
