@@ -71,7 +71,8 @@ window.osoLogRow = (m, ago) => {
   return m.href ? `<a class="lg${m.ok ? '' : ' no'}" href="${m.href}">${body}</a>` : `<div class="lg${m.ok ? '' : ' no'}">${body}</div>`;
 };
 
-// Labs at work: every checker verdict, newest first, from every experiment streaming now and the shared run.
+// Live feed: every checker verdict, newest first, from every experiment streaming now or in the last 24 hours
+// (so the feed does not fall back to the shared run alone between batches), and the shared run.
 // Fills any element with [data-oso-feed]; the Live page draws its own copy of the same feed.
 (() => {
   const hosts = document.querySelectorAll('[data-oso-feed]');
@@ -85,7 +86,7 @@ window.osoLogRow = (m, ago) => {
   const draw = () => hosts.forEach((h) => { h.innerHTML = items.length ? items.slice(0, 30).map((m) => window.osoLogRow(m, ago)).join('') : '<p class="lg-empty">Nothing is running right now. New verdicts show up here as they come.</p>'; });
   const load = async () => {
     const [idx, shared] = await Promise.all([get(RAW + 'live/index.json'), get(RAW + 'master/shared-run/state/summary.json')]);
-    const runs = await Promise.all((idx?.experiments || []).filter((e) => e.running).map((e) => get(RAW + 'live/' + e.file)));
+    const runs = await Promise.all((idx?.experiments || []).filter((e) => e.running || Date.now() - (e.updatedAt || 0) < 24 * 3600e3).slice(0, 4).map((e) => get(RAW + 'live/' + e.file)));
     items = runs.filter(Boolean).flatMap((d) => (d.feed || []).map((e) => {
       const s = d.setups.find((x) => x.key === e.setup), what = e.kind === 'target' ? `target ${e.item}` : `lemma ${e.item}`, cites = e.cites || [];
       return { t: e.t, href: `live.html?id=${encodeURIComponent(d.id)}`, from: `lab ${e.lab}`, to: cites.length ? cites.map((l) => `lab ${l}`).join(', ') : e.ok ? 'library' : 'Lean', ok: e.ok && !e.duplicate,
