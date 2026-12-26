@@ -99,7 +99,9 @@ footer a { color: var(--muted); }
   footer { padding: 24px 16px 40px; }
 }
 /* The replay figure */
-:root { --oso: #e8792f; --trad: #2a78d6; --grey: #9b978d; }
+:root { --oso: #eb6834; --trad: #2a78d6; --grey: #9b978d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --oso: #d95926; } }
+:root[data-theme="dark"] { --oso: #d95926; }
 .replay { margin: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 22px 18px; }
 .replay-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .replay-head .eyebrow { color: var(--muted); }
@@ -210,4 +212,405 @@ footer a { color: var(--muted); }
   .lb .rk { display: none; }
   .op { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px; }
   .lb-note { padding: 10px; }
+}
+
+/* Compact front page: a short intro, then cards. The board and the points open now sit in full on the first screen;
+   every other section is a card that links to its full section further down. Tighter type and spacing throughout. */
+body { font-size: 15px; line-height: 1.55; }
+.wrap, .mast { padding-left: 24px; padding-right: 24px; }
+.mast { padding-top: 10px; padding-bottom: 10px; }
+.eyebrow { font-size: 0.78rem; margin: 0 0 8px; }
+.button { padding: 8px 14px; font-size: 0.84rem; }
+.actions { margin-top: 14px; }
+
+.topline { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 18px; padding: 8px 24px; max-width: 1440px; margin: 0 auto; }
+.topline .band { font-size: 0.78rem; line-height: 1.45; max-width: 96em; }
+.join-count, .join-copy { font-size: 0.8rem; padding-top: 4px; padding-bottom: 4px; }
+
+.intro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 2px 24px; padding-top: 2px; padding-bottom: 10px; }
+.intro .eyebrow { grid-column: 1 / 3; grid-row: 1; align-self: end; }
+.intro .topline { grid-column: 3; grid-row: 1; align-self: end; padding: 0; }
+.intro h1 { grid-column: 1; grid-row: 2; }
+.intro .sub { grid-column: 2 / 4; grid-row: 2; max-width: 40em; padding-bottom: 6px; }
+.intro .topline .join-pop { left: auto; right: 0; transform: none; }
+.cards > .band { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 0.74rem; line-height: 1.45; }
+.cards > .band:empty { display: none; }
+.intro .eyebrow { margin: 0; }
+.intro h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.1; margin: 0; }
+.intro h1 em { color: var(--accent-ink); }
+.intro .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.cards { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.72fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; padding-bottom: 20px; }
+.tile { display: flex; flex-direction: column; min-width: 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; color: var(--text); text-decoration: none; }
+.tile h2 { font: 700 1.2rem/1.2 var(--head); margin: 0 0 10px; }
+.tile h3 { font-size: 1rem; line-height: 1.25; margin: 0 0 6px; }
+.tile p { margin: 0; color: var(--muted); font: 0.86rem/1.4 var(--head); }
+.tile .eyebrow { font: 500 0.72rem/1.3 var(--mono); color: var(--accent-ink); margin: 0 0 4px; }
+.tile .go { margin-top: auto; padding-top: 8px; font-weight: 600; font-size: 0.8rem; color: var(--accent-ink); }
+.tile .go::after { content: " →"; }
+a.tile { transition: border-color .15s, transform .15s; }
+a.tile:hover { border-color: var(--accent); }
+a.tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile .num { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.tile .num small { font-size: 0.95rem; color: var(--muted); }
+.tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.tiles .tile { padding: 12px 14px; }
+.tile-question { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: center; gap: 6px 28px; padding: 14px 24px; border-left: 3px solid var(--accent); }
+.tile-question .eyebrow { margin: 0; white-space: nowrap; }
+.tile-question h2 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.2; text-align: center; }
+.tile-question .go { margin: 0; padding: 0; white-space: nowrap; }
+.tile-join { position: relative; }
+.tile h3 a.stretch { color: inherit; text-decoration: none; }
+.tile .stretch::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.tile .stretch:focus-visible { outline: none; }
+.tile .stretch:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile-join:hover { border-color: var(--accent); }
+.tile .also { margin-top: 6px; position: relative; z-index: 1; }
+.tile .also a { color: var(--accent-ink); font-size: 0.8rem; }
+
+/* The live card: wide in the bottom row, the run broken into short lines in small type, a thin progress bar. */
+.tiles { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
+.tfoot { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.tfoot .go { margin: 0; padding: 0; }
+.tfoot a { position: relative; z-index: 1; color: var(--accent-ink); font-size: 0.8rem; }
+.tfoot a.go { text-decoration: none; }
+.tile-live h2 a { color: inherit; text-decoration: none; }
+.tile-live h2 a:hover { color: var(--accent-ink); }
+.lparams { font: 0.78rem/1.35 var(--head) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lfeed-label { margin: 10px 0 6px !important; }
+/* The feed in the live card: the same rows as the full feed below, two lines each; the rest scroll inside. */
+.tile-live .lfeed { flex: 1 1 0; min-height: 160px; height: auto; border-radius: 10px; }
+.tile-live .lg { position: relative; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding: 5px 10px; }
+.tile-live .lg-mark { font-size: 0.7rem; padding-top: 1px; }
+.tile-live .lg-main { display: block; padding-right: 64px; font-size: 0.78rem; line-height: 1.35; }
+.tile-live .lg-who { display: inline; font-size: 0.78rem; }
+.tile-live .lg-ago { position: absolute; right: 10px; top: 6px; font-size: 0.7rem; }
+.tile-live .lg-text { display: inline; margin-left: 6px; font: 0.78rem/1.35 var(--head); }
+.tile-live .lg-on { display: inline; margin-left: 6px; font-size: 0.72rem; }
+.tile-live .lg-src { display: block; margin-right: -64px; font-size: 0.68rem; line-height: 1.35; }
+.tile-live .lg-empty { font-size: 0.8rem; padding: 10px; }
+.tile-live .eyebrow { display: flex; align-items: center; gap: 7px; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.tile-live.on .ldot { background: #1baf7a; box-shadow: 0 0 0 3px rgba(27,175,122,.18); }
+.tile-live.wait .ldot { background: var(--accent); }
+.lbar { height: 4px; border-radius: 2px; background: var(--rule); margin: 0 0 3px; overflow: hidden; }
+.lbar i { display: block; height: 100%; background: #1baf7a; }
+.tile-live.wait .lbar i { background: var(--accent); }
+.tile-live.done .lbar i { background: var(--muted); }
+.lprog { font: 500 0.76rem/1.4 var(--mono) !important; color: var(--text) !important; }
+.tile-join { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+
+/* The board card and the open points: tables kept, smaller; the open list scrolls inside its card. */
+.tile-board .lb, .tile-open .lb { border-radius: 10px; }
+.tile .lb table { font-size: 0.82rem; }
+.tile .lb th, .tile .lb td { padding: 6px 10px; }
+.tile .lb-note { padding: 6px 10px; font: 0.8rem/1.35 var(--head); }
+.board-rule { margin: 8px 0 0 !important; font: 0.8rem/1.4 var(--head) !important; }
+.tile-board .actions { margin-top: 10px; gap: 8px; }
+.tile-open { position: relative; }
+.tile-open .lb { flex: 1 1 0; min-height: 200px; overflow-y: auto; }
+.tile .op { grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 8px 10px; }
+.tile .op .pts b { font-size: 1rem; }
+.tile .op .t { font: 600 0.86rem/1.3 var(--head); }
+.tile .op .sub { font: 0.78rem/1.3 var(--head); }
+.tile .op .lbl { font-size: 0.68rem; }
+
+/* The replay card: a small copy of the line graph. */
+.mini { height: 120px; display: flex; flex-direction: column; margin: 2px 0 8px; }
+.mini svg { width: 100%; height: 100%; flex: 1 1 auto; min-height: 0; display: block; overflow: visible; }
+.tile-keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 6px !important; color: var(--text) !important; }
+.tile-keys span { display: inline-flex; align-items: center; gap: 6px; }
+.tile-keys i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.tile-keys b { font: 500 0.82rem var(--mono); }
+
+/* The full sections below: tighter, with a link back to the cards. */
+section.block { padding: 40px 24px; scroll-margin-top: 8px; }
+.block h2 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0 0 18px; }
+.to-cards { display: block; max-width: 1392px; margin: -20px auto 12px; font-size: 0.78rem; color: var(--muted); text-decoration: none; }
+.to-cards:hover { color: var(--accent-ink); }
+.dark .to-cards { color: #b9b5ab; }
+section.block:target { animation: lit 1.6s ease-out; }
+@keyframes lit { from { background: color-mix(in srgb, var(--accent) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) { section.block:target { animation: none; } }
+.hero { padding: 0; gap: 36px; align-items: start; }
+.hero p.body { margin: 0 0 16px; }
+.stats { margin: 0 0 6px; font-size: 0.8rem; line-height: 1.6; }
+.replay { padding: 14px 16px 12px; }
+.replay figcaption { font-size: 0.78rem; }
+.keys { font-size: 0.8rem; margin: 6px 0 8px; }
+.question q { font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.xgrid { margin-top: 14px; gap: 20px; }
+.xgroup { padding: 9px 16px 7px; font-size: 0.8rem; }
+.xrow { padding: 10px 16px; gap: 14px; }
+.xrow b { font-size: 0.9rem; }
+.xrow .what { font-size: 0.82rem; }
+.talk { height: 440px; }
+.sys { margin: 0 0 28px; }
+.sys-box { padding: 16px; }
+.sys-core { padding: 18px 20px; }
+.sys-core h3 { font-size: 1.3rem; margin-bottom: 12px; }
+.sys-box li { font-size: 1rem; }
+.step .n { margin-bottom: 10px; }
+.step h3 { font-size: 1.1rem; }
+.step p, .card p, .numbers p { font-size: 0.88rem; }
+.dial-row { margin-top: 32px; gap: 32px; }
+.dial-title { font-size: 1.4rem; }
+.dials { padding: 14px 18px; }
+.dial { padding: 9px 0; }
+.numbers > div { padding: 18px 20px; }
+.numbers .big { font-size: 2rem; margin-bottom: 8px; }
+.card { padding: 16px 18px; }
+.card h3 { font-size: 1.1rem; }
+.start { padding: 22px 24px; gap: 20px 32px; }
+footer { padding: 20px 24px 32px; }
+
+@media (max-width: 1100px) {
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .wrap, .mast { padding-left: 16px; padding-right: 16px; }
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .intro .eyebrow, .intro h1, .intro .sub { grid-column: 1; grid-row: auto; }
+  .intro .topline { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tile-question { flex-direction: column; align-items: flex-start; }
+  .tile-question h2 { text-align: left; }
+  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .tile-live .lfeed { flex: none; height: 210px; }
+  .tile-open .lb { flex: none; max-height: 340px; }
+  .hero { gap: 24px; }
+  section.block { padding: 32px 16px; }
+  .to-cards { margin-top: -14px; }
+}
+@media (max-width: 480px) {
+  .tile { padding: 12px; }
+  .tile-board .lb { overflow-x: auto; }
+  .tile .lb table { font-size: 0.76rem; }
+  .tile .lb th, .tile .lb td { padding: 6px 6px; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile-question { padding: 12px; }
+  .tiles .tile p { font-size: 0.8rem; }
+}
+
+/* The first screen: masthead, headline, question band and cards fill the window's height on a laptop or larger;
+   the row of large cards takes the spare height (more feed rows, more open points, a taller graph). Wide screens use
+   more width, and the sections below line up with the cards. */
+:root { --cap: 1720px; }
+.wrap, .mast { max-width: var(--cap); }
+section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
+.to-cards { max-width: calc(var(--cap) - 48px); }
+@media (min-width: 901px) {
+  .first { display: flex; flex-direction: column; min-height: calc(100svh - var(--mast-h, 58px)); }
+  .first .cards { flex: 1 1 auto; grid-template-rows: auto 1fr auto; }
+  .tile-replay .mini { flex: 1 1 auto; min-height: 120px; height: auto; }
+  .tile-board .actions { margin-top: auto; padding-top: 10px; }
+  .tile-open .lb { min-height: 220px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .first .cards { grid-template-rows: auto auto 1fr auto; }
+}
+.tile-board .lb { overflow-x: auto; }
+.tile .lb th, .tile .lb td { padding: 5px 8px; }
+.tile .lb thead th { white-space: nowrap; }
+.tile-board .actions .button { padding: 6px 10px; font-size: 0.78rem; }
+
+/* Story layout (replaces the four equal columns above). Laptop and wider: the question band, then three columns:
+   left the replay (the real one, landscape) with three small cards under it; middle the live card; right points open
+   now, the leaderboard and the join card. Cards keep their natural height; the spare height of the window goes to
+   the lists that scroll (the live feed and the points open now). */
+.cards { display: grid; gap: 12px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.smalls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.smalls .tile { padding: 12px 14px; }
+.tile-board .actions { margin-top: 10px; padding-top: 0; }
+
+/* The replay inside its card: the graph on the left, its key and caption beside it. */
+.tile-replay { padding: 14px 16px 12px; }
+.tile-replay .replay { margin: 0; padding: 0; border: 0; background: none; display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); grid-template-areas: "head head" "switch switch" "plot keys" "cap cap"; gap: 0 16px; }
+.tile-replay .replay-head { grid-area: head; }
+.tile-replay .replay-head .eyebrow { color: var(--accent-ink); }
+.tile-replay .switch { grid-area: switch; justify-self: start; margin: 2px 0 8px; }
+.tile-replay .plot { grid-area: plot; align-self: start; }
+.tile-replay .keys { grid-area: keys; align-self: center; flex-direction: column; flex-wrap: nowrap; gap: 8px; margin: 0; }
+.tile-replay .keys small.p { padding-left: 20px; }
+.tile-replay figcaption { grid-area: cap; margin-top: 6px; font: 0.8rem/1.4 var(--head); }
+.tile-replay .tfoot { padding-top: 6px; }
+#replay .hero { grid-template-columns: minmax(0, 1fr); }
+.up-replay { margin: 14px 0 0; font-size: 0.85rem; }
+
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.92fr) minmax(0, 1.13fr); grid-template-rows: auto 1fr; }
+  .tile-question { grid-column: 1 / -1; }
+  .col-mid .tile-live { flex: 1 1 auto; }
+  .col-right .tile-open { flex: 1 1 auto; }
+  .col-left .smalls { flex: 1 1 auto; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+  .tile-question, .col-left { grid-column: 1 / -1; }
+  .col-mid .tile-live, .col-right .tile-open { flex: 1 1 auto; }
+}
+@media (min-width: 901px) {
+  .first .cards { grid-template-rows: auto auto 1fr; }
+}
+@media (min-width: 1101px) {
+  .first .cards { grid-template-rows: auto 1fr; }
+}
+/* Phones: one column, in story order. */
+@media (max-width: 900px) {
+  .col, .smalls { display: contents; }
+  .tile-question { order: 0; } .smalls > a[href="#how"] { order: 1; } .tile-replay { order: 2; } .smalls > a[href="#findings"] { order: 3; }
+  .tile-live { order: 4; } .smalls > a[href="#questions"] { order: 5; } .tile-open { order: 6; } .tile-board { order: 7; } .tile-join { order: 8; }
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; }
+}
+.tile-board .lb th, .tile-board .lb td { padding: 5px 6px; }
+.tile-board .lb table { font-size: 0.78rem; }
+@media (min-width: 901px) {
+  .col-right .tile-open .lb { min-height: 96px; }
+  .col-right .tile-open { min-height: 0; }
+  .tile-replay .keys small.p { font-size: 0.68rem; }
+}
+.replay-note { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); }
+.replay-note b { color: var(--text); }
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.95fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr auto; }
+  .first .cards { grid-template-rows: auto 1fr auto; }
+  .col-left { grid-row: 2 / 4; }
+  .tile-join { grid-column: 2 / 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 20px; }
+  .tile-join .eyebrow { grid-column: 1 / -1; }
+  .tile-join h3 { margin: 0; }
+  .tile-join .go { margin: 0; padding: 0; }
+  .tile-join .also { grid-column: 2; margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-join { grid-column: 1 / -1; }
+}
+.tile-replay .replay { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+@media (min-width: 901px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .tile-join .join-acts { grid-column: 4; grid-row: 2 / 4; margin: 0; align-self: center; }
+  .tile-join .go { grid-column: 3; grid-row: 2; }
+}
+.join-acts { position: relative; z-index: 1; gap: 8px; margin-top: 8px; }
+.join-acts .button { padding: 6px 10px; font-size: 0.78rem; }
+.intro { padding-bottom: 8px; }
+.tile-question { padding: 10px 24px; }
+@media (min-width: 901px) {
+  .tile-join > h3 { grid-column: 1; grid-row: 2; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2; }
+  .tile-join > .also { grid-column: 2; grid-row: 3; }
+}
+@media (min-width: 901px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .tile-join .join-acts { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join .go { grid-column: 1; grid-row: 3; }
+}
+@media (min-width: 901px) {
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2 / 4; }
+  .tile-join .join-acts { grid-column: 3; grid-row: 3; }
+  .tile-join .go { grid-column: 1; grid-row: 3; align-self: center; }
+  .tile-join > .also { grid-row: 3; align-self: center; }
+}
+.cards { padding-bottom: 10px; }
+.tile .lb-note { padding: 5px 10px; }
+.tile-board .lb th, .tile-board .lb td { padding: 4px 6px; }
+.tile-board h2, .tile-open h2 { margin-bottom: 8px; }
+@media (min-width: 901px) {
+  .tile-join { display: grid; align-items: baseline; gap: 2px 20px; }
+  .tile-join .eyebrow { grid-column: 1 / -1; }
+  .tile-join h3 { margin: 0; }
+  .tile-join .go { margin: 0; padding: 0; }
+  .tile-join .also { margin: 0; }
+}
+/* Narrow laptops: the replay spans the width, so keep its graph from growing too tall. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+/* Tall windows: a wider left column and the key under the graph, so the graph takes the spare height. */
+@media (min-width: 1101px) and (min-height: 1000px) {
+  .cards { grid-template-columns: minmax(0, 2.1fr) minmax(0, 0.95fr) minmax(0, 1.15fr); }
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; }
+  .tile-replay .keys > span { flex: 1 1 0; min-width: 150px; }
+}
+.smalls { align-items: stretch; }
+.first > .wrap { width: 100%; }
+@media (min-width: 901px) and (max-width: 1100px) {
+  .col-right .tile-open .lb { min-height: 64px; }
+  .tile-live .lfeed { min-height: 120px; }
+}
+@media (max-width: 900px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
+  .tile-replay .keys { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+}
+/* A smaller replay card: label, switch and spend on one row; a one-line key (setup details on hover and below). */
+.tile-replay .replay, .tile-replay .replay { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-areas: "eb sw sp" "plot plot plot" "keys keys keys" "cap cap cap" !important; align-items: center; gap: 0 12px; }
+.tile-replay .replay-head { display: contents; }
+.tile-replay .replay-head .eyebrow { grid-area: eb; margin: 0; }
+.tile-replay .spent { grid-area: sp; }
+.tile-replay .switch { grid-area: sw; margin: 0 0 6px; }
+.tile-replay .switch button { padding: 3px 10px; font-size: 0.72rem; }
+.tile-replay .keys { flex-direction: row !important; flex-wrap: wrap !important; gap: 2px 16px !important; margin: 4px 0 0 !important; font-size: 0.78rem; }
+.tile-replay .keys > span { flex: none !important; min-width: 0 !important; cursor: help; }
+.tile-replay .keys small.p { display: none; }
+.tile-replay figcaption { margin-top: 2px; font-size: 0.76rem; }
+.tile-replay .plot text { font-size: 10px; }
+.tile-replay { padding: 12px 14px 10px; }
+@media (min-width: 1101px) {
+  .cards { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+}
+@media (min-width: 1101px) and (min-height: 1000px) {
+  .cards { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+}
+@media (max-width: 900px) {
+  .tile-replay .replay { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "eb sp" "sw sw" "plot plot" "keys keys" "cap cap" !important; }
+  .tile-replay .switch { justify-self: start; margin-top: 6px; }
+}
+@media (min-width: 1101px) {
+  .col-left { grid-row: 2; }
+  .tile-join { grid-column: 1 / -1; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-replay .plot { max-width: 620px; }
+}
+@media (min-width: 1101px) {
+  .tile-join { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; padding: 10px 16px; }
+  .tile-join > h3 { grid-column: 1; grid-row: 2; }
+  .tile-join .go { grid-column: 1; grid-row: 3; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2 / 4; }
+  .tile-join > .also { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join .join-acts { grid-column: 4; grid-row: 2 / 4; }
+  .smalls .tile { padding: 10px 12px; }
+  .smalls .tile p { font-size: 0.82rem; }
+}
+@media (min-width: 1101px) { .cards { gap: 10px; padding-bottom: 4px; } .col { gap: 10px; } .smalls { gap: 10px; } }
+/* The join strip: right under the question, the one call to action, with the labs count and the copy line in it. */
+.tile-join { border: 2px solid var(--oso) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--oso) 12%, transparent); }
+.tile-join .join { position: relative; z-index: 2; margin: 0; }
+.tile-replay .switch button { white-space: nowrap; padding: 3px 8px; }
+@media (min-width: 1101px) {
+  .tile-join { grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, 0.8fr) auto; }
+  .tile-join > p:not(.eyebrow):not(.also) { grid-column: 2; grid-row: 2 / 4; }
+  .tile-join .join { grid-column: 3; grid-row: 2 / 4; }
+  .tile-join > .also { grid-column: 4; grid-row: 2 / 4; }
+  .tile-join .join-acts { grid-column: 5; grid-row: 2 / 4; }
+  .col { grid-row: 3; }
+  .cards, .first .cards { grid-template-rows: auto auto 1fr; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-join { grid-row: 2; }
+  .col-left { grid-row: 3; }
+  .col-mid, .col-right { grid-row: 4; }
+  .cards, .first .cards { grid-template-rows: auto auto auto 1fr; }
+  .tile-join .join { grid-column: 2 / 4; grid-row: 4; }
+}
+@media (max-width: 900px) {
+  .tile-question { order: -2; } .tile-join { order: -1; }
+  .tile-join .join { margin: 8px 0; }
+}
+@media (min-width: 901px) and (max-width: 1600px) {
+  .tile-replay .replay { grid-template-areas: "eb eb sp" "sw sw sw" "plot plot plot" "keys keys keys" "cap cap cap" !important; }
+  .tile-replay .switch { justify-self: start; margin: 4px 0 4px; }
 }
