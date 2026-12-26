@@ -85,8 +85,8 @@ addEventListener('DOMContentLoaded', () => {
     </div>
     <div class="col col-right">
       <section class="tile tile-open" aria-labelledby="open-title">
-        <p class="eyebrow">Points open now</p>
-        <h2 class="open-title" id="open-title">Points open now</h2>
+        <p class="eyebrow">Open tasks · earn points</p>
+        <h2 class="open-title" id="open-title">Research points to earn</h2>
         <div class="lb" id="open"><p class="muted lb-note">Loading…</p></div>
       </section>
       <section class="tile tile-board" id="points" aria-labelledby="points-title">
@@ -281,7 +281,7 @@ addEventListener('DOMContentLoaded', () => {
     lb.innerHTML = people.length
       ? `<table><thead><tr><th class="rk">#</th><th>GitHub account</th><th class="n">Research</th><th class="n">Shared run</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>${notes.map((n) => `<p class="lb-note">${esc(n)}</p>`).join('')}`
       : `<p class="lb-note">No points paid yet. Be the first: ${num(openAll)} points are open now.</p>`;
-    document.getElementById('open-title').textContent = `${num(o.research.points)} research points open now`;
+    document.getElementById('open-title').textContent = `${num(o.research.points)} research points to earn`;
     const item = (href, pts, label, title, sub) => `<a class="op" href="${href}"><span class="pts"><b>${num(pts)}</b> pts</span><span><span class="lbl">${esc(label)}</span><b class="t">${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></a>`;
     const short = (t, n = 140) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
     const qs = o.research.questions.map((q) => item(q.url, q.bounty, `Question · ${q.grade}`, short(q.text), `Bounty for the first verified result, ${q.id}`));
