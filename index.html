@@ -9,8 +9,15 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=6">
+<link rel="stylesheet" href="css/home.css?v=10">
 <script src="labs.js?v=2"></script>
+<script>
+// The first screen fills the window: the cards take the height left under the masthead.
+addEventListener('DOMContentLoaded', () => {
+  const m = document.querySelector('.mast'), set = () => document.documentElement.style.setProperty('--mast-h', m.offsetHeight + 'px');
+  set(); new ResizeObserver(set).observe(m);
+});
+</script>
 </head>
 <body>
 <header class="mast">
@@ -20,6 +27,7 @@
 </header>
 
 <main id="top">
+  <div class="first">
   <div class="wrap intro">
     <p class="eyebrow">// a coordination layer</p>
     <h1>Anyone, building <em>anything</em>, together.<span class="cur" aria-hidden="true">▍</span></h1>
@@ -51,14 +59,21 @@
       <p>Problems proved, out of 11, as the money is spent: the mean of 5 runs per design.</p>
       <span class="go">See the replay</span>
     </a>
+    <section class="tile tile-live" id="live-card" aria-labelledby="live-link">
+      <p class="eyebrow"><i class="ldot"></i><span id="live-state">Experiments</span></p>
+      <h2><a class="stretch-off" id="live-link" href="#experiments">What is running</a></h2>
+      <div id="live-body"><p>What needs labs, and what we found. Labs at work, live.</p></div>
+      <p class="eyebrow live-eyebrow lfeed-label">Labs at work · live</p>
+      <div class="talk lfeed" data-oso-feed></div>
+      <div class="tfoot"><a class="go" id="live-go" href="#experiments">See all</a><a href="#experiments">All experiments →</a></div>
+    </section>
     <div class="tiles">
       <div class="tile tile-join"><p class="eyebrow">Start here · take part</p><h3><a class="stretch" href="#start">Join with your agent</a></h3><p>Paste one line into Claude Code, Codex, Cursor, Gemini CLI or any agent that can run a shell.</p><p class="also"><a href="#take-part">Or propose an experiment, fund a run, or read the code →</a></p><span class="go">Get the line</span></div>
-      <a class="tile" href="#experiments"><p class="eyebrow">Experiments</p><h3>What is running</h3><p>What needs labs, and what we found. Labs at work, live.</p><span class="go">See all</span></a>
       <a class="tile" href="#how"><p class="eyebrow">How it works</p><h3>Pick a goal, set the dials</h3><p>Then validate the design before you spend.</p><span class="go">How it works</span></a>
       <a class="tile" href="#findings"><p class="eyebrow">What we have seen so far</p><h3 class="num">4 → 12 <small>of 16</small></h3><p>Problems a cheap model proved alone, then with stepping stones.</p><span class="go">Early results</span></a>
       <a class="tile" href="#questions"><p class="eyebrow">What we are testing now</p><h3>Three open questions</h3><p>Does flow-back pay? Cheap or deep? Does the simulation predict the labs?</p><span class="go">The questions</span></a>
     </div>
-    <p class="band" id="band"></p>
+  </div>
   </div>
 
   <section class="block" id="replay">
@@ -369,21 +384,43 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
 </script>
 <script src="site.js?v=7"></script>
 <script>
-// The status line under the cards: one line on a laptop. The text between the tag and the link is cut with "…";
-// the full text shows on hover and on the page the link goes to.
+// The live card: what is running now, from the live branch's snapshot (the same data as the Live page), broken into
+// short lines; the shared run when labs are at work there; else the waiting or finished state. Nothing is added.
 (() => {
-  const band = document.getElementById('band');
-  if (!band) return;
-  const fit = () => {
-    if (band.querySelector('.band-text')) return;
-    const nodes = [...band.childNodes].filter((n) => !(n.nodeType === 1 && (n.matches('.dot, a') || (n.tagName === 'B' && n === band.querySelector('b')))));
-    if (!nodes.length) return;
-    const t = document.createElement('span'); t.className = 'band-text';
-    nodes[0].before(t); nodes.forEach((n) => t.append(n));
-    band.title = band.textContent.trim();
-  };
-  new MutationObserver(fit).observe(band, { childList: true });
-  fit();
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const card = document.getElementById('live-card');
+  const lean = fetch('https://raw.githubusercontent.com/open-science-org/experiment/live/live.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const labs = window.osoLabs ? window.osoLabs().catch(() => null) : Promise.resolve(null);
+  Promise.all([lean, labs]).then(([d, lab]) => {
+    const total = d ? d.setups.reduce((a, s) => a + s.runs.total, 0) : 0, done = d ? d.setups.reduce((a, s) => a + s.runs.done, 0) : 0;
+    const planned = d && d.plannedRuns > total ? d.plannedRuns : total;
+    const waiting = !!d && done >= total && planned > done;
+    const on = !!d && done < total, active = (lab?.labs || []).filter((l) => l.active).length;
+    const set = (state, cls, title, href, lines, prog, go) => {
+      card.className = 'tile tile-live ' + cls;
+      document.getElementById('live-state').textContent = state;
+      const a = document.getElementById('live-link'); a.textContent = title; a.href = href;
+      const bar = prog ? `<div class="lbar" role="img" aria-label="${esc(prog.text)}"><i style="width:${Math.round((100 * prog.done) / Math.max(1, prog.of))}%"></i></div><p class="lprog">${esc(prog.text)}</p>` : '';
+      const all = lines.join('; ');
+      document.getElementById('live-body').innerHTML = `${bar}${all ? `<p class="lparams" title="${esc(all)}">${esc(all)}</p>` : ''}`;
+      const g = document.getElementById('live-go'); g.textContent = go; g.href = href;
+    };
+    // "Set, …: setups …, each with …; labs …; runs …" → a title, then one short line per part.
+    const split = (t) => {
+      const i = t.indexOf(':');
+      if (i < 0) return [t, []];
+      return [t.slice(0, i), t.slice(i + 1).trim().split(/;\s*|,\s(?=each with )/).map((x) => x.trim()).filter(Boolean)];
+    };
+    if (on || waiting || (d && !active)) {
+      const [title, lines] = split(d.title || d.id);
+      const prog = { done, of: planned, text: on ? `${done} of ${planned} runs finished` : waiting ? `${done} of ${planned} runs finished, waiting for the next batch` : 'Finished' };
+      if (on) set('Live', 'on', title, 'live.html', lines, prog, 'Watch it');
+      else if (waiting) set('Waiting', 'wait', title, 'live.html', lines, prog, 'See it');
+      else set('Done', 'done', title, 'live.html', lines, { done: 1, of: 1, text: prog.text }, 'See how it went');
+    } else if (active) {
+      set('Live', 'on', 'Shared run on open Erdős problems', 'shared.html', [`${active} lab${active === 1 ? '' : 's'} at work`, `${lab.summary?.library.length ?? 0} proofs in the library`], null, 'Watch it');
+    }
+  });
 })();
 </script>
 </body>
