@@ -461,7 +461,7 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
 @media (max-width: 900px) {
   .col, .smalls { display: contents; }
   .tile-question { order: 0; } .smalls > a[href="#how"] { order: 1; } .tile-replay { order: 2; } .smalls > a[href="#findings"] { order: 3; }
-  .tile-live { order: 4; } .smalls > a[href="#questions"] { order: 5; } .tile-open { order: 6; } .tile-board { order: 7; } .tile-join { order: 8; }
+  .tile-live { order: 4; } .tile-open { order: 6; } .tile-board { order: 7; } .tile-join { order: 8; }
   .tile-replay .replay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "switch" "plot" "keys" "cap"; }
   .tile-replay .keys { flex-direction: row; flex-wrap: wrap; }
 }
@@ -639,7 +639,7 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
   .tile-exp .xlist { flex: none; height: 200px; }
 }
 @media (max-width: 900px) {
-  .tile-exp { order: 5; } .smalls > a[href="#questions"] { order: 6; } .tile-open { order: 7; } .tile-board { order: 8; } .tile-join { order: -1; }
+  .tile-exp { order: 5; } .tile-open { order: 7; } .tile-board { order: 8; } .tile-join { order: -1; }
   .tile-exp .xlist { flex: none; max-height: 260px; }
 }
 .tile-exp .tfoot { padding-top: 6px; }
