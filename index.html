@@ -9,7 +9,7 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=13">
+<link rel="stylesheet" href="css/home.css?v=14">
 <script src="labs.js?v=2"></script>
 <script>
 // The first screen fills the window: the cards take the height left under the masthead.
@@ -62,6 +62,12 @@ addEventListener('DOMContentLoaded', () => {
           <figcaption>Problems proved, out of 11, against money spent per run; the mean of 5 runs per design. <a href="#replay">What it shows, and how sure we are →</a></figcaption>
         </figure>
               </section>
+      <section class="tile tile-exp" id="exp-card" aria-labelledby="exp-title">
+        <p class="eyebrow">Experiments</p>
+        <h2 id="exp-title">Finished and running</h2>
+        <div class="xlist" id="exp-list"><p class="xl-note">Loading experiments…</p></div>
+        <div class="tfoot"><a class="go" id="exp-all" href="live.html">See all</a></div>
+      </section>
       <div class="smalls">
   <a class="tile" href="#how"><p class="eyebrow">How it works</p><h3>Pick a goal, set the dials</h3><p>Then validate the design before you spend.</p><span class="go">How it works</span></a>
   <a class="tile" href="#findings"><p class="eyebrow">What we have seen so far</p><h3 class="num">4 → 12 <small>of 16</small></h3><p>Problems a cheap model proved alone, then with stepping stones.</p><span class="go">Early results</span></a>
@@ -419,6 +425,30 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
       set('Live', 'on', 'Shared run on open Erdős problems', 'shared.html', [`${active} lab${active === 1 ? '' : 's'} at work`, `${lab.summary?.library.length ?? 0} proofs in the library`], null, 'Watch it');
     }
   });
+})();
+</script>
+<script>
+// The experiments card: the same list as the top of the Live page (live branch index.json), with the Live page's rules
+// for names and states. The shared run comes first while labs are at work there, else last. Refreshed each minute.
+(() => {
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const list = document.getElementById('exp-list'), all = document.getElementById('exp-all');
+  const row = (href, on, name, state) => `<a class="xl${on ? ' on' : ''}" href="${href}" title="${esc(name)} · ${esc(state)}"><i></i><b>${esc(name)}</b><span>${esc(state)}</span></a>`;
+  const load = () => Promise.all([
+    fetch('https://raw.githubusercontent.com/open-science-org/experiment/live/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    window.osoLabs ? window.osoLabs().catch(() => null) : null,
+  ]).then(([idx, lab]) => {
+    const exps = idx?.experiments || [];
+    if (!exps.length) { list.innerHTML = '<p class="xl-note">The list did not load. <a href="live.html">See every experiment on the Live page →</a></p>'; all.textContent = 'See all'; return; }
+    const labsNow = (lab?.labs || []).filter((l) => l.active).length;
+    const shared = row('shared.html', labsNow, 'Shared run: open Erdős problems', labsNow ? `live · ${labsNow} lab${labsNow === 1 ? '' : 's'} at work` : 'open to join');
+    const rows = exps.map((e) => row(`live.html?id=${encodeURIComponent(e.id)}`, e.running && !e.paused, e.title.split(': ')[0],
+      e.paused ? 'paused' : e.running ? 'running' : e.plannedRuns > (e.runs?.done || 0) ? 'waiting for the next batch' : 'finished'));
+    list.innerHTML = (labsNow ? shared : '') + rows.join('') + (labsNow ? '' : shared);
+    all.textContent = `See all (${exps.length})`;
+  });
+  load();
+  setInterval(load, 60000);
 })();
 </script>
 </body>
