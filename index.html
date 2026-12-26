@@ -70,10 +70,9 @@ addEventListener('DOMContentLoaded', () => {
     </div>
     <div class="col col-mid">
       <section class="tile tile-live" id="live-card" aria-labelledby="live-link">
-        <p class="eyebrow"><i class="ldot"></i><span id="live-state">Experiments</span></p>
+        <p class="eyebrow"><i class="ldot"></i><span id="live-state">Live feed</span></p>
         <h2><a class="stretch-off" id="live-link" href="#experiments">What is running</a></h2>
         <div id="live-body"><p>What needs labs, and what we found. Labs at work, live.</p></div>
-        <p class="eyebrow live-eyebrow lfeed-label">Labs at work · live</p>
         <div class="talk lfeed" data-oso-feed></div>
         <div class="tfoot"><a class="go" id="live-go" href="#experiments">See all</a><a href="#experiments">All experiments →</a></div>
       </section>
@@ -130,7 +129,7 @@ addEventListener('DOMContentLoaded', () => {
       <h2>What is running, what needs labs, and what we found.</h2>
       <div class="xgrid">
         <div class="xtable" id="xtable"><p class="muted" style="padding:16px 20px">Loading experiments…</p></div>
-        <aside class="feed-side"><p class="eyebrow live-eyebrow">Labs at work · live</p><div class="talk" data-oso-feed></div><div class="talk-foot"><a href="live.html">The live page →</a><a href="shared.html">Join →</a></div></aside>
+        <aside class="feed-side"><p class="eyebrow live-eyebrow">Live feed</p><div class="talk" data-oso-feed></div><div class="talk-foot"><a href="live.html">The live page →</a><a href="shared.html">Join →</a></div></aside>
       </div>
       <div class="actions" style="margin-top:22px">
         <a class="button" href="live.html" data-watch>Watch live</a>
@@ -379,7 +378,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
   if (sec) sec.insertAdjacentHTML('afterbegin', '<a class="to-cards" href="#top">↑ All sections</a>');
 });
 </script>
-<script src="site.js?v=7"></script>
+<script src="site.js?v=8"></script>
 <script>
 // The live card: what is running now, from the live branch's snapshot (the same data as the Live page), broken into
 // short lines; the shared run when labs are at work there; else the waiting or finished state. Nothing is added.
@@ -395,7 +394,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
     const on = !!d && done < total, active = (lab?.labs || []).filter((l) => l.active).length;
     const set = (state, cls, title, href, lines, prog, go) => {
       card.className = 'tile tile-live ' + cls;
-      document.getElementById('live-state').textContent = state;
+      document.getElementById('live-state').textContent = 'Live feed';
       const a = document.getElementById('live-link'); a.textContent = title; a.href = href;
       const bar = prog ? `<div class="lbar" role="img" aria-label="${esc(prog.text)}"><i style="width:${Math.round((100 * prog.done) / Math.max(1, prog.of))}%"></i></div><p class="lprog">${esc(prog.text)}</p>` : '';
       const all = lines.join('; ');
@@ -408,12 +407,14 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
       if (i < 0) return [t, []];
       return [t.slice(0, i), t.slice(i + 1).trim().split(/;\s*|,\s(?=each with )/).map((x) => x.trim()).filter(Boolean)];
     };
-    if (on || waiting || (d && !active)) {
+    // An experiment between batches (its snapshot is under 6 hours old) stays the card's subject, ahead of the shared run.
+    const recent = !!d && Date.now() - (d.updatedAt || 0) < 6 * 3600e3;
+    if (on || waiting || recent || (d && !active)) {
       const [title, lines] = split(d.title || d.id);
-      const prog = { done, of: planned, text: on ? `${done} of ${planned} runs finished` : waiting ? `${done} of ${planned} runs finished, waiting for the next batch` : 'Finished' };
+      const prog = { done, of: planned, text: on ? `${done} of ${planned} runs finished` : waiting ? `${done} of ${planned} runs finished, waiting for the next batch` : recent ? `${done} runs finished; no run is going right now` : 'Finished' };
       if (on) set('Live', 'on', title, 'live.html', lines, prog, 'Watch it');
       else if (waiting) set('Waiting', 'wait', title, 'live.html', lines, prog, 'See it');
-      else set('Done', 'done', title, 'live.html', lines, { done: 1, of: 1, text: prog.text }, 'See how it went');
+      else set('Done', 'done', title, 'live.html', lines, { done: 1, of: 1, text: prog.text }, recent ? 'See it' : 'See how it went');
     } else if (active) {
       set('Live', 'on', 'Shared run on open Erdős problems', 'shared.html', [`${active} lab${active === 1 ? '' : 's'} at work`, `${lab.summary?.library.length ?? 0} proofs in the library`], null, 'Watch it');
     }
