@@ -262,6 +262,14 @@ a.tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tile-question .eyebrow { margin: 0; white-space: nowrap; }
 .tile-question h2 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.2; text-align: center; }
 .tile-question .go { margin: 0; padding: 0; white-space: nowrap; }
+.tile-join { position: relative; }
+.tile-join h3 a { color: inherit; text-decoration: none; }
+.tile-join .stretch::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.tile-join .stretch:focus-visible { outline: none; }
+.tile-join .stretch:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile-join:hover { border-color: var(--accent); }
+.tile-join .also { margin-top: 6px; position: relative; z-index: 1; }
+.tile-join .also a { color: var(--accent-ink); font-size: 0.8rem; }
 .tile-join { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
 
 /* The board card and the open points: tables kept, smaller; the open list scrolls inside its card. */
