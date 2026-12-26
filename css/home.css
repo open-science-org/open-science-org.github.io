@@ -614,3 +614,41 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
   .tile-replay .replay { grid-template-areas: "eb eb sp" "sw sw sw" "plot plot plot" "keys keys keys" "cap cap cap" !important; }
   .tile-replay .switch { justify-self: start; margin: 4px 0 4px; }
 }
+/* The experiments card: one line per experiment, as the Live page lists them; the rest scroll inside. Laptop and
+   wider: the left column puts the replay and this card side by side with the three small cards stacked on the right. */
+.tile-exp h2 { margin-bottom: 8px; }
+.xlist { flex: 1 1 0; min-height: 0; overflow-y: auto; border: 1px solid var(--rule); border-radius: 10px; }
+.xl { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 10px; border-top: 1px solid var(--rule); color: var(--text); text-decoration: none; font: 0.78rem/1.35 var(--head); }
+.xl:first-child { border-top: 0; }
+.xl:hover { background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+.xl i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .55; }
+.xl.on i { background: #1baf7a; opacity: 1; box-shadow: 0 0 0 3px rgba(27,175,122,.18); }
+.xl b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xl span { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.xl-note { padding: 8px 10px; font-size: 0.8rem !important; }
+.xl-note a { color: var(--accent-ink); }
+@media (min-width: 901px) {
+  .col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); grid-template-rows: auto 1fr; grid-template-areas: "replay smalls" "exp smalls"; }
+  .col-left .tile-replay { grid-area: replay; }
+  .col-left .tile-exp { grid-area: exp; min-height: 0; }
+  .col-left .smalls { grid-area: smalls; display: flex; flex-direction: column; }
+  .col-left .smalls .tile { flex: 1 1 auto; }
+  .tile-exp .xlist { min-height: 84px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .tile-exp .xlist { flex: none; height: 200px; }
+}
+@media (max-width: 900px) {
+  .tile-exp { order: 5; } .smalls > a[href="#questions"] { order: 6; } .tile-open { order: 7; } .tile-board { order: 8; } .tile-join { order: -1; }
+  .tile-exp .xlist { flex: none; max-height: 260px; }
+}
+.tile-exp .tfoot { padding-top: 6px; }
+.xl { padding: 3px 10px; }
+/* The replay is narrower beside the small cards: larger axis text in the graph's own units, so it stays readable. */
+@media (min-width: 1101px) { .col-left .tile-replay .plot text { font-size: 14px; } }
+@media (min-width: 1101px) and (max-width: 1600px) { .col-left .tile-replay .plot text { font-size: 16px; } }
+@media (min-width: 1601px) {
+  .col-left { grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr); }
+  .tile-replay .replay { grid-template-areas: "eb eb sp" "sw sw sw" "plot plot plot" "keys keys keys" "cap cap cap" !important; }
+  .tile-replay .switch { justify-self: start; margin: 4px 0 4px; }
+}
