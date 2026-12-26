@@ -9,7 +9,7 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=3">
+<link rel="stylesheet" href="css/home.css?v=4">
 <script src="labs.js?v=2"></script>
 </head>
 <body>
@@ -369,5 +369,23 @@ document.querySelectorAll('.tile[href^="#"]').forEach((a) => {
 });
 </script>
 <script src="site.js?v=7"></script>
+<script>
+// The status line under the cards: one line on a laptop. The text between the tag and the link is cut with "…";
+// the full text shows on hover and on the page the link goes to.
+(() => {
+  const band = document.getElementById('band');
+  if (!band) return;
+  const fit = () => {
+    if (band.querySelector('.band-text')) return;
+    const nodes = [...band.childNodes].filter((n) => !(n.nodeType === 1 && (n.matches('.dot, a') || (n.tagName === 'B' && n === band.querySelector('b')))));
+    if (!nodes.length) return;
+    const t = document.createElement('span'); t.className = 'band-text';
+    nodes[0].before(t); nodes.forEach((n) => t.append(n));
+    band.title = band.textContent.trim();
+  };
+  new MutationObserver(fit).observe(band, { childList: true });
+  fit();
+})();
+</script>
 </body>
 </html>

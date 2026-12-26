@@ -235,6 +235,9 @@ body { font-size: 15px; line-height: 1.55; }
 .intro .topline .join-pop { left: auto; right: 0; transform: none; }
 .cards > .band { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 0.74rem; line-height: 1.45; }
 .cards > .band:empty { display: none; }
+.cards > .band { display: flex; justify-content: center; align-items: baseline; gap: 0 6px; white-space: nowrap; min-width: 0; }
+.cards > .band .dot, .cards > .band b, .cards > .band a { flex: none; }
+.cards > .band .band-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .intro .eyebrow { margin: 0; }
 .intro h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.1; margin: 0; }
 .intro h1 em { color: var(--accent-ink); }
@@ -326,6 +329,7 @@ footer { padding: 20px 24px 32px; }
   .tile-replay { grid-column: 1 / -1; }
 }
 @media (max-width: 900px) {
+  .cards > .band { display: block; white-space: normal; text-align: left; }
   .wrap, .mast { padding-left: 16px; padding-right: 16px; }
   .intro { grid-template-columns: minmax(0, 1fr); }
   .intro .eyebrow, .intro h1, .intro .sub { grid-column: 1; grid-row: auto; }
