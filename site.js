@@ -73,6 +73,7 @@ window.osoShortQ = (q, title) => {
 };
 // Questions by experiment id. The index has none, so each experiment's file is fetched once (a question does not change),
 // kept in memory and in this tab's sessionStorage. load(entries) fetches only ids not yet known; get(id) is the full text.
+// A fetch that fails is forgotten, so the next refresh tries it again.
 window.osoQ = (() => {
   const BASE = 'https://raw.githubusercontent.com/open-science-org/experiment/live/';
   let mem = {};
@@ -80,7 +81,7 @@ window.osoQ = (() => {
   const asked = {};
   const put = (id, q) => { if (!id || id in mem) return; mem[id] = q || ''; try { sessionStorage.setItem('oso-q', JSON.stringify(mem)); } catch (e) {} };
   const load = (entries) => Promise.all((entries || []).filter((e) => e && e.id && e.file && !(e.id in mem)).map((e) =>
-    asked[e.id] || (asked[e.id] = fetch(BASE + e.file).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) put(e.id, d.question); }).catch(() => {}))));
+    asked[e.id] || (asked[e.id] = fetch(BASE + e.file).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) put(e.id, d.question); else delete asked[e.id]; }).catch(() => { delete asked[e.id]; }))));
   return { put, load, has: (id) => id in mem, get: (id) => mem[id], short: (e) => window.osoShortQ(mem[e.id], e.title || e.id) };
 })();
 
