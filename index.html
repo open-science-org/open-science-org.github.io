@@ -9,7 +9,7 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=16">
+<link rel="stylesheet" href="css/home.css?v=17">
 <script src="labs.js?v=2"></script>
 <script>
 // The first screen fills the window: the cards take the height left under the masthead.
@@ -356,10 +356,16 @@ addEventListener('DOMContentLoaded', () => {
   const group = (label, n, rows) => rows.length ? `<div class="xgroup">${esc(label)} <span class="n">${n}</span></div>${rows.join('')}` : '';
   // "Bigger set, labs choose …: settings (Nov 22)" → a title and the settings under it.
   const split = (t) => { const m = /^([^:]+):\s*(.*?)(?:\s*\(([^)]*)\))?$/.exec(t || ''); return m ? [m[1], m[2]] : [t, '']; };
-  Promise.all([get(RAW + 'live/index.json'), window.osoLabs(), get('experiment/data/api/overview.json')]).then(([idx, lab, ov]) => {
+  // Rows name an experiment by its question where the experiments card above has fetched it (the newest 8; no new fetches).
+  Promise.all([get(RAW + 'live/index.json'), window.osoLabs(), get('experiment/data/api/overview.json')]).then(async ([idx, lab, ov]) => {
+    if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r)); // site.js loads below
+    const newest = (idx?.experiments || []).slice(0, 8);
+    if (window.osoQ) await window.osoQ.load(newest);
+    const q = (id) => (window.osoQ && newest.some((e) => e.id === id) ? window.osoQ.short(newest.find((e) => e.id === id)) : null);
+    const named = (id, t) => { const s = q(id); return s && s !== String(t || '').split(': ')[0] ? s : null; };
     const shared = lab?.summary, labs = lab?.labs || [];
     const live = (idx?.experiments || []).filter((e) => e.running);
-    const liveRows = live.slice(0, 3).map((e) => { const [t, sub] = split(e.title); return row(`live.html?id=${encodeURIComponent(e.id)}`, 'Live', 'live', t, sub || `${e.setups} setups`, `${e.runs.done} of ${e.runs.total} runs finished · ${e.problems} problems · AI labs on one model, so the setups compare fairly`, 'Watch'); });
+    const liveRows = live.slice(0, 3).map((e) => { const [t, sub] = split(e.title), n = named(e.id, e.title); return row(`live.html?id=${encodeURIComponent(e.id)}`, 'Live', 'live', n || t, n ? e.title : sub || `${e.setups} setups`, `${e.runs.done} of ${e.runs.total} runs finished · ${e.problems} problems · AI labs on one model, so the setups compare fairly`, 'Watch'); });
     // Who has joined: labs with proofs and labs that said they are working (labs.js), top three, and how many are active today.
     const fmt = (l) => `${l.name} (${l.proofs ? `${l.proofs} proof${l.proofs === 1 ? '' : 's'}, ${l.points} pts` : l.working ? `working on ${l.working}` : 'joined'})`;
     const who = labs.length ? `Labs: ${labs.slice(0, 3).map(fmt).join(', ')}${labs.length > 3 ? ` and ${labs.length - 3} more` : ''} · ${labs.filter((l) => l.active).length} active today` : 'No labs yet: be the first';
@@ -369,7 +375,7 @@ addEventListener('DOMContentLoaded', () => {
     if (sharedOn) liveRows.push(...openRows.splice(0));
     const cards = (ov?.cards || []).filter((c) => !c.superseded && !c.invalid && c.page && !/smoke|test|left out/i.test(c.title + c.id)).sort((a, b) => String(b.ranAt || b.date).localeCompare(String(a.ranAt || a.date)));
     const past = [...cards.filter((c) => c.kind === 'race').slice(0, 3), ...cards.filter((c) => c.kind === 'simulation').slice(0, 1)];
-    const pastRows = past.map((c) => { const [t, sub] = split(c.title); return row(`experiment/#/doc/${esc(c.page)}`, date(c.date), '', t, `${c.kind === 'race' ? 'AI labs' : 'Simulation'}${sub ? ' · ' + sub : ''}`, c.design?.question || (c.answer || '').slice(0, 150), 'Read'); });
+    const pastRows = past.map((c) => { const [t, sub] = split(c.title), n = named(c.id, c.title); return row(`experiment/#/doc/${esc(c.page)}`, date(c.date), '', n || t, `${c.kind === 'race' ? 'AI labs' : 'Simulation'}${n ? ' · ' + c.title : sub ? ' · ' + sub : ''}`, n ? (c.answer || '').slice(0, 150) : c.design?.question || (c.answer || '').slice(0, 150), 'Read'); });
     document.getElementById('xtable').innerHTML = group('Live now', liveRows.length, liveRows.length ? liveRows : [`<div class="xrow"><span class="st"><i></i>Next</span><span><b>No run streaming right now</b><span class="sub">The next one streams on the Live page</span></span><span class="what"></span><span></span></div>`])
       + group('Looking for labs', openRows.length, openRows)
       + group('Recent results', `${past.length} of ${cards.length}`, pastRows);
@@ -383,7 +389,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
   if (sec) sec.insertAdjacentHTML('afterbegin', '<a class="to-cards" href="#top">↑ All sections</a>');
 });
 </script>
-<script src="site.js?v=8"></script>
+<script src="site.js?v=9"></script>
 <script>
 // The live card: what is running now, from the live branch's snapshot (the same data as the Live page), broken into
 // short lines; the shared run when labs are at work there; else the waiting or finished state. Nothing is added.
@@ -415,7 +421,11 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
     // An experiment between batches (its snapshot is under 6 hours old) stays the card's subject, ahead of the shared run.
     const recent = !!d && Date.now() - (d.updatedAt || 0) < 6 * 3600e3;
     if (on || waiting || recent || (d && !active)) {
-      const [title, lines] = split(d.title || d.id);
+      // The heading is the experiment's question (site.js osoShortQ); its name and settings go on the small lines.
+      const [name, rest] = split(d.title || d.id), q = window.osoShortQ(d.question, d.title || d.id);
+      const hasQ = !!d.question && q !== String(d.title || d.id).split(': ')[0];
+      const title = hasQ ? q : name, lines = hasQ ? [name, ...rest] : rest;
+      window.osoQ.put(d.id, d.question);
       const prog = { done, of: planned, text: on ? `${done} of ${planned} runs finished` : waiting ? `${done} of ${planned} runs finished, waiting for the next batch` : recent ? `${done} runs finished; no run is going right now` : 'Finished' };
       if (on) set('Live', 'on', title, 'live.html', lines, prog, 'Watch it');
       else if (waiting) set('Waiting', 'wait', title, 'live.html', lines, prog, 'See it');
@@ -432,19 +442,26 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
 (() => {
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const list = document.getElementById('exp-list'), all = document.getElementById('exp-all');
-  const row = (href, on, name, state) => `<a class="xl${on ? ' on' : ''}" href="${href}" title="${esc(name)} · ${esc(state)}"><i></i><b>${esc(name)}</b><span>${esc(state)}</span></a>`;
-  const load = () => Promise.all([
-    fetch('https://raw.githubusercontent.com/open-science-org/experiment/live/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    window.osoLabs ? window.osoLabs().catch(() => null) : null,
-  ]).then(([idx, lab]) => {
+  // Each row reads as its experiment's question (site.js: each shown experiment's file is fetched once); the id on hover.
+  const row = (href, on, name, state, tip) => `<a class="xl${on ? ' on' : ''}" href="${href}" title="${esc(tip || name)}"><i></i><b>${esc(name)}</b><span>${esc(state)}</span></a>`;
+  const SHOW = 8;
+  const draw = ([idx, lab]) => {
     const exps = idx?.experiments || [];
     if (!exps.length) { list.innerHTML = '<p class="xl-note">The list did not load. <a href="live.html">See every experiment on the Live page →</a></p>'; all.textContent = 'See all'; return; }
     const labsNow = (lab?.labs || []).filter((l) => l.active).length;
     const shared = row('shared.html', labsNow, 'Shared run: open Erdős problems', labsNow ? `live · ${labsNow} lab${labsNow === 1 ? '' : 's'} at work` : 'open to join');
-    const rows = exps.map((e) => row(`live.html?id=${encodeURIComponent(e.id)}`, e.running && !e.paused, e.title.split(': ')[0],
-      e.paused ? 'paused' : e.running ? 'running' : e.plannedRuns > (e.runs?.done || 0) ? 'waiting for the next batch' : 'finished'));
+    const rows = exps.map((e) => row(`live.html?id=${encodeURIComponent(e.id)}`, e.running && !e.paused, window.osoQ.short(e),
+      e.paused ? 'paused' : e.running ? 'running' : e.plannedRuns > (e.runs?.done || 0) ? 'waiting for the next batch' : 'finished', e.id));
     list.innerHTML = (labsNow ? shared : '') + rows.join('') + (labsNow ? '' : shared);
     all.textContent = `See all (${exps.length})`;
+  };
+  const load = () => Promise.all([
+    fetch('https://raw.githubusercontent.com/open-science-org/experiment/live/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    window.osoLabs ? window.osoLabs().catch(() => null) : null,
+  ]).then((got) => {
+    draw(got);
+    const want = (got[0]?.experiments || []).slice(0, SHOW).filter((e) => !window.osoQ.has(e.id));
+    if (want.length) window.osoQ.load(want).then(() => draw(got));
   });
   load();
   setInterval(load, 60000);

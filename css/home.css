@@ -623,7 +623,7 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
 .xl:hover { background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
 .xl i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .55; }
 .xl.on i { background: #1baf7a; opacity: 1; box-shadow: 0 0 0 3px rgba(27,175,122,.18); }
-.xl b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xl b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .xl span { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
 .xl-note { padding: 8px 10px; font-size: 0.8rem !important; }
 .xl-note a { color: var(--accent-ink); }
