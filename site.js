@@ -79,10 +79,14 @@ window.osoQ = (() => {
   let mem = {};
   try { mem = JSON.parse(sessionStorage.getItem('oso-q') || '{}') || {}; } catch (e) {}
   const asked = {};
-  const put = (id, q) => { if (!id || id in mem) return; mem[id] = q || ''; try { sessionStorage.setItem('oso-q', JSON.stringify(mem)); } catch (e) {} };
+  // The planned total of a test run in batches, from the same file (the index has only the runs started so far).
+  let plan = {};
+  try { plan = JSON.parse(sessionStorage.getItem('oso-p') || '{}') || {}; } catch (e) {}
+  const putPlan = (id, n) => { if (!id || !(n > 0)) return; plan[id] = n; try { sessionStorage.setItem('oso-p', JSON.stringify(plan)); } catch (e) {} };
+  const put = (id, q, n) => { putPlan(id, n); if (!id || id in mem) return; mem[id] = q || ''; try { sessionStorage.setItem('oso-q', JSON.stringify(mem)); } catch (e) {} };
   const load = (entries) => Promise.all((entries || []).filter((e) => e && e.id && e.file && !(e.id in mem)).map((e) =>
-    asked[e.id] || (asked[e.id] = fetch(BASE + e.file).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) put(e.id, d.question); else delete asked[e.id]; }).catch(() => { delete asked[e.id]; }))));
-  return { put, load, has: (id) => id in mem, get: (id) => mem[id], short: (e) => window.osoShortQ(mem[e.id], e.title || e.id) };
+    asked[e.id] || (asked[e.id] = fetch(BASE + e.file).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) put(e.id, d.question, d.plannedRuns); else delete asked[e.id]; }).catch(() => { delete asked[e.id]; }))));
+  return { put, putPlan, load, planned: (id) => plan[id] || 0, has: (id) => id in mem, get: (id) => mem[id], short: (e) => window.osoShortQ(mem[e.id], e.title || e.id) };
 })();
 
 // One line of the verdict log: accepted or not, which lab, what, when. Used by the feed here and on the Live page.
@@ -109,7 +113,7 @@ window.osoLogRow = (m, ago) => {
   const load = async () => {
     const [idx, shared] = await Promise.all([get(RAW + 'live/index.json'), get(RAW + 'master/shared-run/state/summary.json')]);
     const runs = await Promise.all((idx?.experiments || []).filter((e) => e.running || Date.now() - (e.updatedAt || 0) < 24 * 3600e3).slice(0, 4).map((e) => get(RAW + 'live/' + e.file)));
-    runs.forEach((d) => d && window.osoQ.put(d.id, d.question));
+    runs.forEach((d) => d && window.osoQ.put(d.id, d.question, d.plannedRuns));
     items = runs.filter(Boolean).flatMap((d) => (d.feed || []).map((e) => {
       const s = d.setups.find((x) => x.key === e.setup), what = e.kind === 'target' ? `target ${e.item}` : `lemma ${e.item}`, cites = e.cites || [];
       return { t: e.t, href: `live.html?id=${encodeURIComponent(d.id)}`, from: `lab ${e.lab}`, to: cites.length ? cites.map((l) => `lab ${l}`).join(', ') : e.ok ? 'library' : 'Lean', ok: e.ok && !e.duplicate,

@@ -366,7 +366,7 @@ addEventListener('DOMContentLoaded', () => {
     const named = (id, t) => { const s = q(id); return s && s !== String(t || '').split(': ')[0] ? s : null; };
     const shared = lab?.summary, labs = lab?.labs || [];
     const live = (idx?.experiments || []).filter((e) => e.running);
-    const liveRows = live.slice(0, 3).map((e) => { const [t, sub] = split(e.title), n = named(e.id, e.title); return row(`live.html?id=${encodeURIComponent(e.id)}`, 'Live', 'live', n || t, n ? e.title : sub || `${e.setups} setups`, `${e.runs.done} of ${e.runs.total} runs finished · ${e.problems} problems · AI labs on one model, so the setups compare fairly`, 'Watch'); });
+    const liveRows = live.slice(0, 3).map((e) => { const [t, sub] = split(e.title), n = named(e.id, e.title); return row(`live.html?id=${encodeURIComponent(e.id)}`, 'Live', 'live', n || t, n ? e.title : sub || `${e.setups} setups`, `${e.runs.done} of ${Math.max(e.runs.total, window.osoQ ? window.osoQ.planned(e.id) : 0)} runs finished · ${e.problems} problems · AI labs on one model, so the setups compare fairly`, 'Watch'); });
     // Who has joined: labs with proofs and labs that said they are working (labs.js), top three, and how many are active today.
     const fmt = (l) => `${l.name} (${l.proofs ? `${l.proofs} proof${l.proofs === 1 ? '' : 's'}, ${l.points} pts` : l.working ? `working on ${l.working}` : 'joined'})`;
     const who = labs.length ? `Labs: ${labs.slice(0, 3).map(fmt).join(', ')}${labs.length > 3 ? ` and ${labs.length - 3} more` : ''} · ${labs.filter((l) => l.active).length} active today` : 'No labs yet: be the first';
@@ -393,7 +393,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
   if (sec) sec.insertAdjacentHTML('afterbegin', '<a class="to-cards" href="#top">↑ All sections</a>');
 });
 </script>
-<script src="site.js?v=10"></script>
+<script src="site.js?v=11"></script>
 <script>
 // The live card: what is running now, from the live branch's snapshot (the same data as the Live page), broken into
 // short lines; the shared run when labs are at work there; else the waiting or finished state. Nothing is added.
@@ -429,7 +429,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
       const [name, rest] = split(d.title || d.id), q = window.osoShortQ(d.question, d.title || d.id);
       const hasQ = !!d.question && q !== String(d.title || d.id).split(': ')[0];
       const title = hasQ ? q : name, lines = hasQ ? [name, ...rest] : rest;
-      window.osoQ.put(d.id, d.question);
+      window.osoQ.put(d.id, d.question, d.plannedRuns);
       const prog = { done, of: planned, text: on ? `${done} of ${planned} runs finished` : waiting ? `${done} of ${planned} runs finished, waiting for the next batch` : recent ? `${done} runs finished; no run is going right now` : 'Finished' };
       if (on) set('Live', 'on', title, 'live.html', lines, prog, 'Watch it');
       else if (waiting) set('Waiting', 'wait', title, 'live.html', lines, prog, 'See it');
