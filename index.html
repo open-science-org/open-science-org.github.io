@@ -360,7 +360,8 @@ addEventListener('DOMContentLoaded', () => {
   Promise.all([get(RAW + 'live/index.json'), window.osoLabs(), get('experiment/data/api/overview.json')]).then(async ([idx, lab, ov]) => {
     if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r)); // site.js loads below
     const newest = (idx?.experiments || []).slice(0, 8);
-    if (window.osoQ) await window.osoQ.load(newest);
+    // Rows show at once with their names; the questions fill in when their files arrive (a slow file delays nothing).
+    const draw = () => {
     const q = (id) => (window.osoQ && newest.some((e) => e.id === id) ? window.osoQ.short(newest.find((e) => e.id === id)) : null);
     const named = (id, t) => { const s = q(id); return s && s !== String(t || '').split(': ')[0] ? s : null; };
     const shared = lab?.summary, labs = lab?.labs || [];
@@ -379,6 +380,9 @@ addEventListener('DOMContentLoaded', () => {
     document.getElementById('xtable').innerHTML = group('Live now', liveRows.length, liveRows.length ? liveRows : [`<div class="xrow"><span class="st"><i></i>Next</span><span><b>No run streaming right now</b><span class="sub">The next one streams on the Live page</span></span><span class="what"></span><span></span></div>`])
       + group('Looking for labs', openRows.length, openRows)
       + group('Recent results', `${past.length} of ${cards.length}`, pastRows);
+    };
+    draw();
+    if (window.osoQ) window.osoQ.load(newest).then(draw);
   });
 })();
 </script>
@@ -389,7 +393,7 @@ document.querySelectorAll('.cards a[href^="#"]').forEach((a) => {
   if (sec) sec.insertAdjacentHTML('afterbegin', '<a class="to-cards" href="#top">↑ All sections</a>');
 });
 </script>
-<script src="site.js?v=9"></script>
+<script src="site.js?v=10"></script>
 <script>
 // The live card: what is running now, from the live branch's snapshot (the same data as the Live page), broken into
 // short lines; the shared run when labs are at work there; else the waiting or finished state. Nothing is added.
