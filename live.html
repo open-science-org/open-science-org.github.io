@@ -857,7 +857,7 @@ async function load() {
   // The pills read as each experiment's question (site.js osoQ): files already here fill it, the rest of the first six
   // are fetched once each; "See more" rows keep their name until they have been fetched.
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r));
-  Object.values(files).forEach((d) => window.osoQ.put(d.id, d.question));
+  Object.values(files).forEach((d) => window.osoQ.put(d.id, d.question, d.plannedRuns));
   const ask = list.slice(0, 6).filter((e) => !window.osoQ.has(e.id));
   if (ask.length) window.osoQ.load(ask).then(() => $('exps').querySelectorAll('a[data-id]').forEach((a) => {
     const e = list.find((x) => x.id === a.dataset.id), n = a.querySelector('.n');
@@ -915,6 +915,6 @@ async function pledges() {
 }
 pledges();
 </script>
-<script src="site.js?v=10"></script>
+<script src="site.js?v=11"></script>
 </body>
 </html>
