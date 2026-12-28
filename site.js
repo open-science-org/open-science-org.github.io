@@ -63,6 +63,27 @@
     }).catch(() => {});
 })();
 
+// Each experiment's question, short: the first sentence of its `question` that ends with "?". With no question, or the
+// old question many runs share, its name (the title up to ": ") instead, so rows do not all read the same.
+window.osoShortQ = (q, title) => {
+  const name = String(title || '').split(': ')[0];
+  const t = String(q || '').replace(/ \[[A-D]\]$/, '').trim();
+  if (!t || /^For the same agents, checker and money\b/.test(t)) return name;
+  return t.replace(/([.?!])\s+/g, '$1\n').split('\n').find((x) => x.endsWith('?')) || name;
+};
+// Questions by experiment id. The index has none, so each experiment's file is fetched once (a question does not change),
+// kept in memory and in this tab's sessionStorage. load(entries) fetches only ids not yet known; get(id) is the full text.
+window.osoQ = (() => {
+  const BASE = 'https://raw.githubusercontent.com/open-science-org/experiment/live/';
+  let mem = {};
+  try { mem = JSON.parse(sessionStorage.getItem('oso-q') || '{}') || {}; } catch (e) {}
+  const asked = {};
+  const put = (id, q) => { if (!id || id in mem) return; mem[id] = q || ''; try { sessionStorage.setItem('oso-q', JSON.stringify(mem)); } catch (e) {} };
+  const load = (entries) => Promise.all((entries || []).filter((e) => e && e.id && e.file && !(e.id in mem)).map((e) =>
+    asked[e.id] || (asked[e.id] = fetch(BASE + e.file).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) put(e.id, d.question); }).catch(() => {}))));
+  return { put, load, has: (id) => id in mem, get: (id) => mem[id], short: (e) => window.osoShortQ(mem[e.id], e.title || e.id) };
+})();
+
 // One line of the verdict log: accepted or not, which lab, what, when. Used by the feed here and on the Live page.
 window.osoLogRow = (m, ago) => {
   const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -87,6 +108,7 @@ window.osoLogRow = (m, ago) => {
   const load = async () => {
     const [idx, shared] = await Promise.all([get(RAW + 'live/index.json'), get(RAW + 'master/shared-run/state/summary.json')]);
     const runs = await Promise.all((idx?.experiments || []).filter((e) => e.running || Date.now() - (e.updatedAt || 0) < 24 * 3600e3).slice(0, 4).map((e) => get(RAW + 'live/' + e.file)));
+    runs.forEach((d) => d && window.osoQ.put(d.id, d.question));
     items = runs.filter(Boolean).flatMap((d) => (d.feed || []).map((e) => {
       const s = d.setups.find((x) => x.key === e.setup), what = e.kind === 'target' ? `target ${e.item}` : `lemma ${e.item}`, cites = e.cites || [];
       return { t: e.t, href: `live.html?id=${encodeURIComponent(d.id)}`, from: `lab ${e.lab}`, to: cites.length ? cites.map((l) => `lab ${l}`).join(', ') : e.ok ? 'library' : 'Lean', ok: e.ok && !e.duplicate,

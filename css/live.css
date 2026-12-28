@@ -49,6 +49,9 @@ svg.labfig { display: block; width: 100%; max-width: 420px; height: auto; margin
 .cards .card .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; }
 /* The hero uses the page's width: a short title, and text across the page. */
 .page-hero h1#title { font-size: clamp(2rem, 3.6vw, 3rem); max-width: none; margin-bottom: 10px; }
+/* When the heading is the experiment's own question, it is longer: smaller type, and a short label before it. */
+.page-hero h1#title.q { font-size: clamp(1.45rem, 2.2vw, 1.9rem); line-height: 1.25; max-width: 48em; }
+.page-hero h1#title .ql { color: var(--accent-ink); }
 .page-hero #setupline { margin: 0 0 22px; }
 .page-hero .sub, .page-hero p.body { max-width: 72em; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -112,12 +115,13 @@ small.p, p.p { color: var(--muted); font: 0.72rem/1.4 var(--mono); font-weight: 
 .dag-key { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.85rem; color: var(--muted); margin: 0 0 14px; align-items: center; }
 .dag-key svg { vertical-align: -4px; margin-right: 6px; }
 .exps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.exp { display: inline-flex; align-items: center; gap: 8px; font: 500 0.85rem var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; padding: 7px 14px; text-decoration: none; }
+.exp { max-width: 100%; display: inline-flex; align-items: center; gap: 8px; font: 500 0.85rem var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; padding: 7px 14px; text-decoration: none; }
 .exp[aria-current="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .exp .d { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .exp.run .d { background: #1baf7a; box-shadow: 0 0 0 3px rgba(27,175,122,.18); }
 .exp .k { font: 0.72rem var(--mono); color: var(--muted); }
 .exp.open .k { color: var(--accent-ink); }
+.exp .n { min-width: 0; }
 button.exp.more { cursor: pointer; color: var(--muted); }
 .prog { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 28px; align-items: end; }
 .prog aside { display: flex; flex-direction: column; min-width: 0; }
