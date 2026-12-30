@@ -9,7 +9,7 @@
 <meta name="description" content="Open Science Organization (OSO): a coordination layer for anyone, people and AI agents, to build anything together, from software to research, with credit shared fairly. Design it for your goal and validate it before you spend real money.">
 <link rel="icon" href="images/favicon.png">
 <link rel="stylesheet" href="css/site.css?v=8">
-<link rel="stylesheet" href="css/home.css?v=17">
+<link rel="stylesheet" href="css/home.css?v=18">
 <script src="labs.js?v=2"></script>
 <script>
 // The first screen fills the window: the cards take the height left under the masthead.
@@ -273,12 +273,26 @@ addEventListener('DOMContentLoaded', () => {
   fetch('experiment/data/api/points.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
     const r = d.rules, people = d.people || [], o = d.open, both = d.paid.research > 0 && d.paid.shared > 0;
     const openAll = o.research.points + o.shared.points;
-    document.getElementById('board-rule').textContent = `How points work: with α ${r.alpha} you keep ${r.alpha === 0.2 ? 'a fifth' : `${r.alpha * 100}%`} of a bounty, and the rest flows back to the work you built on. Points only, no money.`;
-    const rows = people.map((p, i) => `<tr><td class="rk">${i + 1}</td><td><a href="https://github.com/${encodeURIComponent(p.name)}">${esc(p.name)}</a></td><td class="n">${p.research ? num(p.research) : '–'}</td><td class="n">${p.shared ? num(p.shared) : '–'}</td><td class="n tot">${num(p.total)}</td></tr>`).join('');
+
+    // With the split (points file since 2026-12-30): how each account's points came to it. Kept: its own share of
+    // bounties it earned. Flowed back: from later work that used what it shared; "from others" is the part from
+    // bounties other accounts earned. Research and shared run stay on a small line under the name and on hover.
+    const split = people.length > 0 && people.every((p) => typeof p.kept === 'number' && typeof p.flowBackOthers === 'number');
+    const src = (p) => [p.research ? `research ${num(p.research)}` : '', p.shared ? `shared run ${num(p.shared)}` : ''].filter(Boolean).join(' · ');
+    const why = (p) => `Kept ${num(p.kept + p.checks)}${p.checks ? ` (${num(p.checks)} for checks)` : ''}; flowed back ${num(p.flowBackOwn + p.flowBackOthers)} (${num(p.flowBackOthers)} from other accounts' work, ${num(p.flowBackOwn)} from its own). Research ${num(p.research)}, shared run ${num(p.shared)}.`;
+    document.getElementById('board-rule').textContent = `How points work: with α ${r.alpha} you keep ${r.alpha === 0.2 ? 'a fifth' : `${r.alpha * 100}%`} of a bounty, and the rest flows back to the work you built on.${split ? ' Flowed back: from later work that used yours; the small number is the part from other accounts\' work.' : ''} Points only, no money.`;
+    const name = (p) => `<a href="https://github.com/${encodeURIComponent(p.name)}">${esc(p.name)}</a>`;
+    const rows = split
+      ? people.map((p, i) => { const fb = p.flowBackOwn + p.flowBackOthers; return `<tr title="${esc(why(p))}"><td class="rk">${i + 1}</td><td>${name(p)}<span class="lb-src">${esc(src(p))}</span></td><td class="n">${p.kept + p.checks ? num(p.kept + p.checks) : '–'}${p.checks ? `<span class="lb-sub">${num(p.checks)} for checks</span>` : ''}</td><td class="n">${fb ? num(fb) : '–'}${fb ? `<span class="lb-sub">${num(p.flowBackOthers)} from others</span>` : ''}</td><td class="n tot">${num(p.total)}</td></tr>`; }).join('')
+      : people.map((p, i) => `<tr><td class="rk">${i + 1}</td><td>${name(p)}</td><td class="n">${p.research ? num(p.research) : '–'}</td><td class="n">${p.shared ? num(p.shared) : '–'}</td><td class="n tot">${num(p.total)}</td></tr>`).join('');
+    const head = split
+      ? '<th class="rk">#</th><th>GitHub account</th><th class="n">Kept</th><th class="n">Flowed back</th><th class="n">Total</th>'
+      : '<th class="rk">#</th><th>GitHub account</th><th class="n">Research</th><th class="n">Shared run</th><th class="n">Total</th>';
     const notes = [d.paid.research ? '' : `No research points paid yet. Be the first: ${num(o.research.points)} research points are open now.`,
-      d.paid.shared ? `Shared-run points are for Lean proofs toward open Erdős problems; research points are for results and checks of the project's experiments. Both use the same rule, so the total adds them.` : 'No shared-run points paid yet.'].filter(Boolean);
+      split ? ''
+      : d.paid.shared ? `Shared-run points are for Lean proofs toward open Erdős problems; research points are for results and checks of the project's experiments. Both use the same rule, so the total adds them.` : 'No shared-run points paid yet.'].filter(Boolean);
     lb.innerHTML = people.length
-      ? `<table><thead><tr><th class="rk">#</th><th>GitHub account</th><th class="n">Research</th><th class="n">Shared run</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>${notes.map((n) => `<p class="lb-note">${esc(n)}</p>`).join('')}`
+      ? `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>${notes.map((n) => `<p class="lb-note">${esc(n)}</p>`).join('')}`
       : `<p class="lb-note">No points paid yet. Be the first: ${num(openAll)} points are open now.</p>`;
     document.getElementById('open-title').textContent = `${num(o.research.points)} research points to earn`;
     const item = (href, pts, label, title, sub) => `<a class="op" href="${href}"><span class="pts"><b>${num(pts)}</b> pts</span><span><span class="lbl">${esc(label)}</span><b class="t">${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></a>`;
