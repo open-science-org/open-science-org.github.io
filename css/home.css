@@ -194,6 +194,8 @@ footer a { color: var(--muted); }
 .lb td a:hover { text-decoration: underline; }
 .lb-note { margin: 0; padding: 12px 16px; font-size: 0.85rem; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--rule); }
 .lb > .lb-note:first-child { border-top: 0; }
+.lb .lb-src, .lb .lb-sub { display: block; font: 0.66rem/1.25 var(--mono); color: var(--muted); font-weight: 400; }
+.lb td.n .lb-sub { white-space: nowrap; }
 .op { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px 16px; border-top: 1px solid var(--rule); color: var(--text); text-decoration: none; }
 .op:first-child { border-top: 0; }
 .op:hover { background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
@@ -651,4 +653,10 @@ section.block > .wrap, #replay > .wrap { max-width: calc(var(--cap) - 48px); }
   .col-left { grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr); }
   .tile-replay .replay { grid-template-areas: "eb eb sp" "sw sw sw" "plot plot plot" "keys keys keys" "cap cap cap" !important; }
   .tile-replay .switch { justify-self: start; margin: 4px 0 4px; }
+}
+/* The leaderboard with kept and flowed back: on a phone the small lines wrap so the five columns fit. */
+@media (max-width: 480px) {
+  .tile-board .lb td.n .lb-sub { white-space: normal; }
+  .tile-board .lb th, .tile-board .lb td { padding: 5px 4px; }
+  .tile-board .lb thead th { white-space: normal; }
 }
